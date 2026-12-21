@@ -1,54 +1,56 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CheckCircle2, FileSearch, MapPin, MessageCircle, Route } from "lucide-react";
+import { ArrowLeft, CheckCircle2, FileSearch, MessageCircle } from "lucide-react";
+import { TerrainBudgetSimulator } from "@/components/TerrainBudgetSimulator";
+import "./detail.css";
 import { EnquiryForm } from "@/components/EnquiryForm";
-import { LandGallery } from "@/components/LandGallery";
 import { LandCard } from "@/components/LandCard";
 import { LandMap } from "@/components/LandMap";
+import { LandMediaGallery } from "@/components/LandMediaGallery";
+import { LandGallery } from "@/components/LandGallery";
 import { EventLink } from "@/components/Site";
 import { fcfa, lands, whatsapp } from "@/lib/data";
-import { landGallery } from "@/lib/land-media";
+import { landCover, landGallery, publishedMediaPaths } from "@/lib/land-media";
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const land = lands.find((item) => item.slug === slug);
-  const gallery = land ? landGallery(land.slug, land.name) : [];
-  const description = land
-    ? land.pricePerSqm === null
-      ? `${land.name}, ${land.region} — informations disponibles auprès d’OHANA HOME SCI.`
-      : `${land.name}, ${land.region} — prix indicatif ${fcfa(land.pricePerSqm)}.`
-    : "Terrain";
+  if (!land) return { title: "Terrain introuvable", robots: { index: false, follow: false } };
+
+  const publicPhoto = [
+    ...publishedMediaPaths(land.droneImages, land.mediaPublicationAllowed),
+    ...publishedMediaPaths(land.photos, land.mediaPublicationAllowed),
+  ][0];
+  const pageUrl = `/terrains/${land.slug}`;
+  const shareImage = publicPhoto
+    ? { url: publicPhoto, alt: `Photo autorisée du terrain ${land.name}` }
+    : {
+        url: "/ohana-logo/open-graph/ohana-home-open-graph-1200x630.png",
+        alt: "OHANA HOME SCI — Terrains au Cameroun",
+      };
+  const description = land.pricePerSqm === null
+    ? `${land.name}, ${land.region} — informations disponibles auprès d’OHANA HOME SCI.`
+    : `${land.name}, ${land.region} — prix indicatif ${fcfa(land.pricePerSqm)}.`;
 
   return {
-    title: land?.name ?? "Terrain",
+    title: land.name,
+    robots: { index: true, follow: true },
     description,
-    alternates: land ? { canonical: `/terrains/${land.slug}` } : undefined,
-    openGraph: land
-      ? {
-          title: land.name,
-          description,
-          url: `/terrains/${land.slug}`,
-          images: gallery[0]
-            ? [
-                {
-                  url: gallery[0].src,
-                  width: gallery[0].width,
-                  height: gallery[0].height,
-                  alt: gallery[0].alt,
-                },
-              ]
-            : undefined,
-        }
-      : undefined,
-    twitter:
-      land && gallery[0]
-        ? {
-            card: "summary_large_image" as const,
-            title: land.name,
-            description,
-            images: [gallery[0].src],
-          }
-        : undefined,
+    alternates: { canonical: pageUrl },
+    openGraph: {
+      title: `${land.name} — OHANA HOME SCI`,
+      description,
+      url: pageUrl,
+      type: "website",
+      images: [shareImage],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${land.name} — OHANA HOME SCI`,
+      description,
+      images: [shareImage.url],
+    },
   };
 }
 
@@ -56,10 +58,25 @@ export default async function Detail({ params }: { params: Promise<{ slug: strin
   const { slug } = await params;
   const land = lands.find((item) => item.slug === slug);
   if (!land) notFound();
-  const gallery = landGallery(land.slug, land.name);
+  const showMap = land.mapPublicationAllowed && land.mapVerified &&
+    (land.mapPrecision === "exact" || land.mapPrecision === "approximate");
   const similarLands = lands
     .filter((item) => item.slug !== land.slug && item.region === land.region)
+    .sort(
+      (first, second) =>
+        (land.pricePerSqm === null || first.pricePerSqm === null ? 0 : Math.abs(first.pricePerSqm - land.pricePerSqm)) -
+        (land.pricePerSqm === null || second.pricePerSqm === null ? 0 : Math.abs(second.pricePerSqm - land.pricePerSqm)),
+    )
     .slice(0, 3);
+  const publishedPhotos = publishedMediaPaths(land.photos, land.mediaPublicationAllowed);
+  const publishedDroneImages = publishedMediaPaths(land.droneImages, land.mediaPublicationAllowed);
+  const publishedVideos = publishedMediaPaths(land.videos, land.mediaPublicationAllowed);
+  const hasPublishedMedia =
+    publishedPhotos.length + publishedDroneImages.length + publishedVideos.length > 0;
+  const curatedGallery = land.slug === "pk27-village-tonde-nkam"
+    ? landGallery(land.slug, land.name).filter((image) =>
+        [...publishedPhotos, ...publishedDroneImages].includes(image.src))
+    : [];
 
   return (
     <>
@@ -74,35 +91,28 @@ export default async function Detail({ params }: { params: Promise<{ slug: strin
           </div>
           <h1>{land.name}</h1>
           <p>
-            {land.zone} · {land.access}
+            {land.zone !== land.name && land.zone + " · "}{land.access}
           </p>
+          <div className="land-price"><strong>{fcfa(land.pricePerSqm)}</strong> Prix indicatif</div>
         </div>
       </div>
 
       <section className="section">
         <div className="container detail">
           <div>
-            <LandGallery images={gallery} landName={land.name} />
+            {curatedGallery.length > 0 ? <LandGallery images={curatedGallery} landName={land.name} /> : <LandMediaGallery
+              key={land.slug}
+              name={land.name}
+              region={land.region}
+              cover={landCover(land.slug)}
+              photos={publishedPhotos}
+              videos={publishedVideos}
+              droneImages={publishedDroneImages}
+              mediaPublicationAllowed={hasPublishedMedia}
+            />}
 
-            <div className="land-overview">
-              <div className="land-overview__graphic" aria-hidden="true">
-                <MapPin />
-                <span>{land.region}</span>
-              </div>
-              <div>
-                <span className="eyebrow">Repère principal</span>
-                <h2>{land.zone}</h2>
-                <p>
-                  <Route aria-hidden="true" />
-                  {land.access}
-                </p>
-              </div>
-            </div>
-
-            <div className="notice">
-              Informations indicatives soumises à confirmation par OHANA HOME SCI.
-            </div>
-            <h2 className="section-subtitle">Ce que nous savons</h2>
+            <TerrainBudgetSimulator key={land.slug + "-estimate"} lands={[{ name: land.name, slug: land.slug, pricePerSqm: land.pricePerSqm }]} />
+            <h2 className="section-subtitle">Informations communiquées</h2>
             <div className="facts">
               <div className="fact">
                 <small>Prix indicatif</small>
@@ -114,29 +124,21 @@ export default async function Detail({ params }: { params: Promise<{ slug: strin
                 <br />
                 <b>{land.access}</b>
               </div>
-              <div className="fact">
-                <small>Superficie</small>
-                <br />
-                <b>Non communiquée</b>
-              </div>
-              <div className="fact">
-                <small>Prix total</small>
-                <br />
-                <b>Non calculé</b>
-              </div>
-              <div className="fact">
-                <small>Plan de lotissement</small>
-                <br />
-                <b>Information non publiée</b>
-              </div>
-              <div className="fact">
-                <small>Informations foncières</small>
-                <br />
-                <b>Validation requise</b>
-              </div>
+            </div>
+            <div className="notice">
+              <b>À confirmer avec l’agence</b>
+              <p>Disponibilité, superficie, prix total, plan de lotissement et documents fonciers de la référence {land.id}.</p>
+              <a className="text-link" href={`/contact?terrain=${land.slug}&demande=infos`}>Demander ces informations</a>
             </div>
 
-            <LandMap land={land} />
+            <LandMap land={{
+              name: land.name, region: land.region, zone: land.zone, access: land.access,
+              mapPrecision: land.mapPrecision, mapVerified: land.mapVerified,
+              mapPublicationAllowed: land.mapPublicationAllowed,
+              latitude: showMap ? land.latitude : null,
+              longitude: showMap ? land.longitude : null,
+              mapUrl: showMap ? land.mapUrl : null,
+            }} />
 
             <section className="land-steps" aria-labelledby="land-steps-title">
               <span className="eyebrow">Comment avancer</span>
@@ -180,16 +182,16 @@ export default async function Detail({ params }: { params: Promise<{ slug: strin
               </details>
             </section>
 
-            <h2 className="section-subtitle" id="visite">
+            <h2 className="section-subtitle" id="visite" tabIndex={-1}>
               Demander une visite
             </h2>
             <p>Indiquez vos coordonnées. L’agence confirmera ensuite le créneau.</p>
-            <EnquiryForm landSlug={land.slug} />
+            <EnquiryForm key={land.slug + "-visit"} landSlug={land.slug} requestDefault={`Je souhaite visiter le terrain ${land.name} (${land.id}). Quels créneaux pouvez-vous me proposer ?`} />
           </div>
 
           <aside className="detail-aside">
-            <span className="status">Informations indicatives</span>
-            <h2>Intéressé par ce terrain&nbsp;?</h2>
+            <span className="status">{land.id} · {land.region}</span>
+            <h2>{land.name}</h2>
             <p className="detail-aside__price">
               <small>Prix indicatif</small>
               <strong>{fcfa(land.pricePerSqm)}</strong>
@@ -204,7 +206,7 @@ export default async function Detail({ params }: { params: Promise<{ slug: strin
               Ouvrir WhatsApp
             </EventLink>
             <p>
-              <small>Le message contient le nom du terrain et reste modifiable.</small>
+              <small>Échangez avec un conseiller pour vérifier la disponibilité et les conditions de visite.</small>
             </p>
             <a className="text-link" href="#visite">
               Demander une visite
@@ -219,7 +221,8 @@ export default async function Detail({ params }: { params: Promise<{ slug: strin
             <div className="intro">
               <div>
                 <span className="eyebrow">Dans la même région</span>
-                <h2 id="similar-lands-title">Continuez votre recherche.</h2>
+                <h2 id="similar-lands-title">Terrains similaires</h2>
+                <p>Dans la même région, les prix au m² les plus proches de celui de {land.name} apparaissent en premier.</p>
               </div>
               <Link className="text-link" href={`/terrains?region=${encodeURIComponent(land.region)}`}>
                 Voir toute la région
@@ -234,4 +237,3 @@ export default async function Detail({ params }: { params: Promise<{ slug: strin
     </>
   );
 }
-

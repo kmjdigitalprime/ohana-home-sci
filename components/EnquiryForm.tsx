@@ -1,19 +1,26 @@
 "use client";
 
-import { useState } from "react";
 import { Send } from "lucide-react";
+import { useState, type FormEvent } from "react";
 
-export function EnquiryForm({ landSlug }: { landSlug?: string }) {
-  const [state, setState] = useState<"idle" | "loading" | "success" | "error">(
-    "idle",
-  );
+type Props = {
+  landSlug?: string;
+  requestDefault?: string;
+};
+
+type FormState = "idle" | "loading" | "success" | "error";
+
+export function EnquiryForm({ landSlug, requestDefault }: Props) {
+  const [state, setState] = useState<FormState>("idle");
   const [message, setMessage] = useState("");
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setState("loading");
+
     const form = event.currentTarget;
-    const body = Object.fromEntries(new FormData(form).entries());
+    const formData = new FormData(form);
+    const body = Object.fromEntries(formData.entries());
 
     try {
       const response = await fetch("/api/enquiries", {
@@ -21,99 +28,62 @@ export function EnquiryForm({ landSlug }: { landSlug?: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...body, landSlug }),
       });
-      const result = await response.json();
-      setMessage(result.message);
+      const result = (await response.json()) as { message?: string };
+      setMessage(response.ok
+        ? "Votre demande a bien été enregistrée. Si vous avez proposé une visite, le créneau reste à confirmer par l’agence."
+        : result.message ?? "Envoi impossible. Vérifiez vos coordonnées et réessayez.");
       setState(response.ok ? "success" : "error");
       if (response.ok) form.reset();
     } catch {
-      setMessage(
-        "La demande n’a pas pu être envoyée. Vous pouvez nous joindre sur WhatsApp.",
-      );
+      setMessage("La demande n’a pas pu être envoyée. Vous pouvez nous joindre sur WhatsApp.");
       setState("error");
     }
   }
 
   return (
-    <form className="form enquiry-form" onSubmit={submit}>
+    <form className="form enquiry-form" onSubmit={submit} aria-busy={state === "loading"}>
       <div className="row">
         <div className="field">
-          <label htmlFor="name">Votre nom *</label>
-          <input
-            id="name"
-            name="name"
-            autoComplete="name"
-            placeholder="Prénom et nom"
-            required
-            minLength={2}
-          />
+          <label htmlFor="enquiry-name">Votre nom *</label>
+          <input id="enquiry-name" name="name" placeholder="Prénom et nom" autoComplete="name" required minLength={2} maxLength={80} />
         </div>
         <div className="field">
-          <label htmlFor="contact">Téléphone ou e-mail *</label>
-          <input
-            id="contact"
-            name="contact"
-            inputMode="email"
-            autoComplete="email"
-            placeholder="+237… ou nom@exemple.com"
-            required
-          />
+          <label htmlFor="enquiry-contact">Téléphone ou e-mail *</label>
+          <input id="enquiry-contact" name="contact" placeholder="+237… ou nom@exemple.com" autoComplete="on" required minLength={5} maxLength={120} />
         </div>
       </div>
-
       <div className="field">
-        <label htmlFor="request">Votre demande *</label>
+        <label htmlFor="enquiry-request">Votre demande *</label>
         <textarea
-          id="request"
+          id="enquiry-request"
           name="request"
           rows={4}
           required
-          defaultValue={
-            landSlug ? "Je souhaite organiser une visite de ce terrain." : ""
-          }
-          placeholder="Décrivez brièvement votre projet"
+          minLength={4}
+          maxLength={1000}
+          defaultValue={requestDefault ?? (landSlug ? "Je souhaite organiser une visite de ce terrain." : "")}
         />
       </div>
-
       <div className="row">
         <div className="field">
-          <label htmlFor="zone">Zone recherchée</label>
-          <input
-            id="zone"
-            name="zone"
-            autoComplete="address-level2"
-            placeholder="Ex. Douala, Yaoundé…"
-          />
+          <label htmlFor="enquiry-zone">Zone recherchée (facultatif)</label>
+          <input id="enquiry-zone" name="zone" autoComplete="address-level2" placeholder="Ex. Douala, Yaoundé…" maxLength={100} />
         </div>
         <div className="field">
-          <label htmlFor="budget">Budget indicatif</label>
-          <input
-            id="budget"
-            name="budget"
-            inputMode="numeric"
-            placeholder="Ex. 5 000 000 FCFA"
-          />
+          <label htmlFor="enquiry-budget">Budget (facultatif)</label>
+          <input id="enquiry-budget" name="budget" placeholder="Ex. 5 000 000 FCFA" maxLength={50} inputMode="numeric" />
         </div>
       </div>
-
       <div className="row">
         <div className="field">
-          <label htmlFor="slot">Créneau souhaité</label>
-          <input
-            id="slot"
-            name="slot"
-            placeholder="Ex. samedi matin"
-          />
+          <label htmlFor="enquiry-slot">Créneau souhaité</label>
+          <input id="enquiry-slot" name="slot" placeholder="Ex. samedi matin" maxLength={100} />
         </div>
         <div className="field">
-          <label htmlFor="timezone">Votre fuseau horaire</label>
-          <input
-            id="timezone"
-            name="timezone"
-            placeholder="Ex. Europe/Paris"
-          />
+          <label htmlFor="enquiry-timezone">Votre fuseau horaire</label>
+          <input id="enquiry-timezone" name="timezone" placeholder="Ex. Europe/Paris" maxLength={80} />
         </div>
       </div>
-
       <input
         name="company"
         tabIndex={-1}
@@ -121,26 +91,13 @@ export function EnquiryForm({ landSlug }: { landSlug?: string }) {
         aria-hidden="true"
         className="form-honeypot"
       />
-
-      <button className="btn form-submit" disabled={state === "loading"}>
+      <button className="btn form-submit" type="submit" disabled={state === "loading"}>
         <Send aria-hidden="true" />
         {state === "loading" ? "Enregistrement…" : "Envoyer ma demande"}
       </button>
-
-      {state === "success" && (
-        <p className="success" role="status">
-          {message}
-        </p>
-      )}
-      {state === "error" && (
-        <p className="error" role="alert">
-          {message}
-        </p>
-      )}
-      <small className="form-note">
-        Votre demande sera relue par un conseiller. Aucun rendez-vous n’est confirmé
-        automatiquement.
-      </small>
+      {state === "success" && <p className="success" role="status">{message}</p>}
+      {state === "error" && <p className="error" role="alert">{message}</p>}
+      <small className="form-note">Les champs marqués d’un * sont obligatoires. Pour une visite, attendez la confirmation de l’agence avant de vous déplacer.</small>
     </form>
   );
 }

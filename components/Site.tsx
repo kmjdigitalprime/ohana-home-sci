@@ -12,7 +12,7 @@ import {
   Phone,
   X,
 } from "lucide-react";
-import { whatsapp } from "@/lib/data";
+import { whatsapp } from "@/lib/contact";
 import { BrandLogo } from "@/components/BrandLogo";
 import { SocialLinks } from "@/components/SocialLinks";
 
@@ -25,12 +25,26 @@ const navigation = [
   { href: "/contact", label: "Contact" },
 ];
 
-export function Header() {
+const resources = [
+  { href: "/articles", label: "Articles et conseils" },
+  { href: "/podcast", label: "Podcast" },
+  { href: "/evenements", label: "Événements" },
+];
+
+type SiteProps = { names: Record<string, string> };
+
+function landName(path: string, names: SiteProps["names"]) {
+  const slug = path.match(/^\/terrains\/([^/]+)$/)?.[1];
+  return slug && Object.hasOwn(names, slug) ? names[slug] : undefined;
+}
+
+export function Header({ names }: SiteProps) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLElement>(null);
   const pathname = usePathname();
+  const label = landName(pathname, names);
   const isHome = pathname === "/";
 
   useEffect(() => {
@@ -111,7 +125,7 @@ export function Header() {
             <span>Terrains au Cameroun</span>
           </div>
           <div className="topline__contacts">
-            <a href={whatsapp()} aria-label="Contacter OHANA HOME sur WhatsApp">
+            <a href={whatsapp(label)} aria-label="Contacter OHANA HOME sur WhatsApp">
               <MessageCircle size={14} aria-hidden="true" />
               <span>WhatsApp</span>
             </a>
@@ -149,6 +163,7 @@ export function Header() {
                   </Link>
                   <div className="nav-submenu">
                     <Link href="/agence/le-promoteur">Le promoteur</Link>
+                    {resources.map(({ href, label }) => <Link key={href} href={href}>{label}</Link>)}
                   </div>
                 </div>
               ) : (
@@ -164,7 +179,7 @@ export function Header() {
             )}
           </nav>
           <div className="header-actions">
-            <a className="btn header-cta" href={whatsapp()}>
+            <a className="btn header-cta" href={whatsapp(label)}>
               <MessageCircle size={17} aria-hidden="true" />
               Parler à un conseiller
             </a>
@@ -214,6 +229,7 @@ export function Header() {
                 <Link href="/agence/le-promoteur" onClick={closeMenu}>
                   Le promoteur
                 </Link>
+                {resources.map(({ href, label }) => <Link key={href} href={href} onClick={closeMenu}>{label}</Link>)}
               </div>
               <div className="mobile-menu__contact">
                 <span>Nous contacter</span>
@@ -227,7 +243,7 @@ export function Header() {
                 </a>
                 <SocialLinks includeWhatsApp />
               </div>
-              <a className="btn mobile-menu__cta" href={whatsapp()} onClick={closeMenu}>
+              <a className="btn mobile-menu__cta" href={whatsapp(label)} onClick={closeMenu}>
                 <MessageCircle size={17} aria-hidden="true" />
                 Parler à un conseiller
               </a>
@@ -239,8 +255,9 @@ export function Header() {
   );
 }
 
-export function Footer() {
+export function Footer({ names }: SiteProps) {
   const pathname = usePathname();
+  const label = landName(pathname, names);
   const isActive = (href: string) =>
     href === "/" ? pathname === href : pathname.startsWith(href);
 
@@ -258,11 +275,11 @@ export function Footer() {
               </p>
             </div>
             <div className="footer__actions">
-              <a className="btn footer__primary-action" href={whatsapp()}>
+              <a className="btn footer__primary-action" href={whatsapp(label)}>
                 <MessageCircle size={18} aria-hidden="true" />
                 Parler à un conseiller
               </a>
-              <Link className="btn outline footer__secondary-action" href="/contact">
+              <Link className="btn outline footer__secondary-action" href={label ? "#visite" : "/contact?demande=visite"}>
                 Planifier une visite
               </Link>
             </div>
@@ -290,7 +307,7 @@ export function Footer() {
                   <span>Téléphone international</span>
                   <strong>+1 (514) 677-3168</strong>
                 </a>
-                <a href={whatsapp()}>
+                <a href={whatsapp(label)}>
                   <span>Messagerie</span>
                   <strong>WhatsApp</strong>
                 </a>
@@ -305,6 +322,7 @@ export function Footer() {
                 <Link href="/agence">L’agence</Link>
                 <Link href="/agence/le-promoteur">Le promoteur</Link>
                 <Link href="/diaspora">Diaspora</Link>
+                {resources.map(({ href, label }) => <Link key={href} href={href}>{label}</Link>)}
                 <Link href="/contact">Contact</Link>
               </div>
             </nav>
@@ -333,17 +351,17 @@ export function Footer() {
           <MapPinned aria-hidden="true" />
           <span>Terrains</span>
         </Link>
-        <a className="mobile-dock__whatsapp" href={whatsapp()}>
+        <a className="mobile-dock__whatsapp" href={whatsapp(label)}>
           <MessageCircle aria-hidden="true" />
           <span>WhatsApp</span>
         </a>
         <Link
           className={isActive("/contact") ? "is-active" : undefined}
-          href="/contact"
+          href={label ? "#visite" : "/contact"}
           aria-current={isActive("/contact") ? "page" : undefined}
         >
           <Phone aria-hidden="true" />
-          <span>Contact</span>
+          <span>{label ? "Visite" : "Contact"}</span>
         </Link>
       </nav>
     </>

@@ -1,11 +1,12 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 import Image from "next/image";
 import Link from "next/link";
 
-export const metadata: Metadata = {
-  title: "Le promoteur",
-  description: "La page dédiée au promoteur d’OHANA HOME SCI.",
-};
+export const metadata = pageMetadata(
+  "/agence/le-promoteur",
+  "Le promoteur",
+  "La page dédiée au promoteur d’OHANA HOME SCI.",
+);
 
 export default function Promoteur() {
   return (

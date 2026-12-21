@@ -1,13 +1,13 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Camera, FileCheck2, MapPin } from "lucide-react";
 
-export const metadata: Metadata = {
-  title: "Réalisations",
-  description:
-    "L’espace consacré aux réalisations documentées et autorisées d’OHANA HOME SCI.",
-};
+export const metadata = pageMetadata(
+  "/realisations",
+  "Réalisations",
+  "L’espace consacré aux réalisations documentées et autorisées d’OHANA HOME SCI.",
+);
 
 const gallery = [
   {

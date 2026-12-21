@@ -64,3 +64,19 @@ export function landGallery(slug: string, landName: string): LandGalleryImage[] 
     ]
   );
 }
+import { statSync } from "node:fs";
+import { isAbsolute, relative, resolve, sep } from "node:path";
+
+
+export function publicMediaExists(src: string) {
+  if (!src.startsWith("/") || src.startsWith("//") || src.includes("\\")) return false;
+  const publicRoot = resolve(process.cwd(), "public");
+  const filePath = resolve(publicRoot, `.${src}`);
+  const fromRoot = relative(publicRoot, filePath);
+  return fromRoot !== "" && fromRoot !== ".." && !fromRoot.startsWith(`..${sep}`) &&
+    !isAbsolute(fromRoot) && statSync(filePath, { throwIfNoEntry: false })?.isFile() === true;
+}
+
+export function publishedMediaPaths(paths: string[], allowed: boolean) {
+  return allowed ? [...new Set(paths)].filter(publicMediaExists) : [];
+}

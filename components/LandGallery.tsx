@@ -26,6 +26,7 @@ export function LandGallery({ images, landName }: LandGalleryProps) {
     if (!lightboxOpen) return;
 
     const previousOverflow = document.body.style.overflow;
+    const focusReturn = expandButton.current;
     document.body.style.overflow = "hidden";
     closeButton.current?.focus();
 
@@ -43,7 +44,7 @@ export function LandGallery({ images, landName }: LandGalleryProps) {
     return () => {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
-      expandButton.current?.focus();
+      focusReturn?.focus();
     };
   }, [images.length, lightboxOpen]);
 

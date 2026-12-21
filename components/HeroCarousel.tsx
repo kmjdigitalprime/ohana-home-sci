@@ -14,7 +14,7 @@ import {
   Ruler,
   Search,
 } from "lucide-react";
-import { whatsapp } from "@/lib/data";
+import { whatsapp } from "@/lib/contact";
 
 const slides = [
   {
@@ -40,7 +40,7 @@ const slides = [
 ];
 
 export function HeroCarousel() {
-  const [active, setActive] = useState(0);
+  const [{ active, last }, setSlide] = useState({ active: 0, last: 0 });
   const [paused, setPaused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const touchStart = useRef<number | null>(null);
@@ -57,15 +57,15 @@ export function HeroCarousel() {
     if (paused || reducedMotion) return;
 
     const timer = window.setInterval(
-      () => setActive((current) => (current + 1) % slides.length),
+      () => setSlide(({ active }) => ({ active: (active + 1) % slides.length, last: active })),
       7000,
     );
     return () => window.clearInterval(timer);
   }, [paused, reducedMotion]);
 
-  const previous = () =>
-    setActive((current) => (current - 1 + slides.length) % slides.length);
-  const next = () => setActive((current) => (current + 1) % slides.length);
+  const select = (index: number) => setSlide({ active: index, last: active });
+  const previous = () => select((active - 1 + slides.length) % slides.length);
+  const next = () => select((active + 1) % slides.length);
 
   return (
     <section
@@ -99,13 +99,13 @@ export function HeroCarousel() {
             aria-hidden={index !== active}
             key={slide.src}
           >
-            <Image
+            {(index === active || index === last) && <Image
               src={slide.src}
               alt={index === active ? slide.alt : ""}
               fill
               sizes="100vw"
               preload={index === 0}
-            />
+            />}
           </div>
         ))}
       </div>
@@ -201,7 +201,7 @@ export function HeroCarousel() {
               className={index === active ? "is-active" : undefined}
               aria-label={`Afficher l’image ${index + 1} sur ${slides.length}`}
               aria-current={index === active ? "true" : undefined}
-              onClick={() => setActive(index)}
+              onClick={() => select(index)}
               key={slide.src}
             />
           ))}
@@ -221,4 +221,3 @@ export function HeroCarousel() {
     </section>
   );
 }
-
