@@ -55,6 +55,24 @@ jobs:
           )
           if [ "${{ github.event_name }}" != "pull_request" ]; then
             urls+=(
+              "https://ohanahomesci.com/articles"
+              "https://ohanahomesci.com/articles/comparer-deux-terrains"
+              "https://ohanahomesci.com/articles/preparer-une-visite"
+              "https://ohanahomesci.com/articles/organiser-un-echange-a-distance"
+              "https://ohanahomesci.com/evenements"
+              "https://ohanahomesci.com/podcast"
+              "https://ohanahomesci.com/agence/le-promoteur"
+              "https://ohanahomesci.com/terrains/mangoule-pk36"
+              "https://ohanahomesci.com/terrains/mfou"
+              "https://ohanahomesci.com/terrains/eloumdem-2-yaounde"
+              "https://ohanahomesci.com/terrains/missole-pk36"
+              "https://ohanahomesci.com/terrains/missole-pk30-acces-8-km"
+              "https://ohanahomesci.com/terrains/missole-pk30-acces-4-km"
+              "https://ohanahomesci.com/terrains/mbankomo"
+              "https://ohanahomesci.com/terrains/ekoko"
+              "https://ohanahomesci.com/sitemap.xml"
+              "https://ohanahomesci.com/robots.txt"
+              "https://ohanahomesci.com/ohana-logo/favicon/favicon-16x16.png"
               "https://ohanahomesci.com/ohana-logo/favicon/favicon.svg"
               "https://ohanahomesci.com/ohana-logo/favicon/favicon-32x32.png"
               "https://ohanahomesci.com/ohana-logo/app-icons/apple-touch-icon.png"
@@ -334,7 +352,25 @@ jobs:
           })();
           NODE
 
+      - name: Verify client journeys against the local build
+        run: node scripts/verify-client.mjs
+
+      - name: Verify the public client journeys after deployment
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          for attempt in {1..24}; do
+            if curl -fsSL --max-time 10 https://ohanahomesci.com/articles -o /tmp/ohana-articles.html && grep -q 'id="guides-title"' /tmp/ohana-articles.html; then
+              node scripts/verify-client.mjs --production
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::The public articles page did not update."
+          exit 1
+
       - name: Upload responsive screenshots
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: branch-responsive-screenshots
