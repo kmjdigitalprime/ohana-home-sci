@@ -1,12 +1,23 @@
+import { pageMetadata } from "@/lib/page-metadata";
 import Link from "next/link";
 import { List, MapPinned } from "lucide-react";
+import { TerrainBudgetSimulator } from "@/components/TerrainBudgetSimulator";
 import { CatalogFilters } from "@/components/CatalogFilters";
 import { LandCard } from "@/components/LandCard";
 import { lands } from "@/lib/data";
+import "./catalog.css";
+
+export const metadata = pageMetadata(
+  "/terrains",
+  "Terrains au Cameroun",
+  "Comparez les accès et les prix indicatifs au m² dans le Centre et le Littoral. Estimez votre budget et préparez une visite.",
+);
 
 type SearchValue = string | string[] | undefined;
 
 const firstValue = (value: SearchValue) => (Array.isArray(value) ? value[0] ?? "" : value ?? "");
+const normalizeSearch = (value: string) =>
+  value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("fr-CM").trim();
 
 export default async function Terrains({
   searchParams,
@@ -14,31 +25,37 @@ export default async function Terrains({
   searchParams: Promise<Record<string, SearchValue>>;
 }) {
   const params = await searchParams;
-  const query = firstValue(params.q).toLowerCase();
-  const region = firstValue(params.region);
-  const max = Number(firstValue(params.max) || 0);
-  const minArea = Number(firstValue(params.area) || 0);
+  const q = firstValue(params.q).trim().slice(0, 100);
+  const query = normalizeSearch(q);
+  const queryTerms = query.split(/\s+/).filter(Boolean);
+  const region = lands.find((land) => land.region === firstValue(params.region))?.region ?? "";
+  const price = Number(firstValue(params.max));
+  const max = Number.isSafeInteger(price) && price > 0 ? price : 0;
   const view = firstValue(params.view) === "map" ? "map" : "list";
 
-  const results = lands.filter(
-    (land) =>
-      (!query || `${land.name} ${land.zone}`.toLowerCase().includes(query)) &&
+  const results = lands.filter((land) => {
+    const text = normalizeSearch(
+      [land.id, land.slug, land.name, land.zone, land.region, land.department, land.landmark].join(" "),
+    );
+    return (
+      queryTerms.every((term) => text.includes(term)) &&
       (!region || land.region === region) &&
-      (!max || (land.pricePerSqm !== null && land.pricePerSqm <= max)) &&
-      (!minArea || (land.area ?? 0) >= minArea),
-  );
+      (!max || (land.pricePerSqm !== null && land.pricePerSqm <= max))
+    );
+  });
 
   const mappable = results.filter(
     (land) =>
       land.mapVerified &&
       land.mapPublicationAllowed &&
+      (land.mapPrecision === "exact" || land.mapPrecision === "approximate") &&
       land.latitude !== null &&
       land.longitude !== null,
   );
 
   const viewParams = new URLSearchParams();
-  ["q", "region", "max", "area"].forEach((key) => {
-    const value = firstValue(params[key]);
+  const filters = { q, region, max: max ? String(max) : "" };
+  Object.entries(filters).forEach(([key, value]) => {
     if (value) viewParams.set(key, value);
   });
   const listHref = `/terrains${viewParams.size ? `?${viewParams.toString()}` : ""}`;
@@ -49,30 +66,29 @@ export default async function Terrains({
     <>
       <div className="page-hero terrain-catalog-hero">
         <div className="container">
-          <div className="eyebrow">Catalogue de préparation</div>
-          <h1>Terrains</h1>
-          <p>Comparez les zones, les accès communiqués et les prix indicatifs au m².</p>
+          <div className="eyebrow">Centre et Littoral</div>
+          <h1>Terrains au Cameroun</h1>
+          <p>Comparez les accès et les prix indicatifs au m². L’agence vous confirmera les surfaces et la disponibilité.</p>
         </div>
       </div>
       <section className="section">
         <div className="container">
-          <div className="notice">
-            Les prix sont indicatifs. Les surfaces, disponibilités et informations
-            foncières sont publiées après validation.
-          </div>
-          <CatalogFilters values={{ q: firstValue(params.q), region, max: firstValue(params.max), area: firstValue(params.area) }} resultCount={results.length} />
+          <CatalogFilters key={mapHref + view} values={filters} resultCount={results.length} view={view} />
+          {results.length > 0 && (
+            <TerrainBudgetSimulator key={listHref} lands={results.map(({ name, slug, pricePerSqm }) => ({ name, slug, pricePerSqm }))} />
+          )}
 
           <div className="catalog-toolbar">
             <p aria-live="polite">
               {results.length} résultat{results.length !== 1 ? "s" : ""}
-              <Link href="/terrains">Réinitialiser</Link>
+              {(q || region || max > 0) && <Link href="/terrains">Réinitialiser</Link>}
             </p>
             <div className="view-switch" aria-label="Choisir l’affichage">
-              <Link className={view === "list" ? "is-active" : undefined} href={listHref}>
+              <Link aria-current={view === "list" ? "page" : undefined} className={view === "list" ? "is-active" : undefined} href={listHref}>
                 <List aria-hidden="true" />
                 Liste
               </Link>
-              <Link className={view === "map" ? "is-active" : undefined} href={mapHref}>
+              <Link aria-current={view === "map" ? "page" : undefined} className={view === "map" ? "is-active" : undefined} href={mapHref}>
                 <MapPinned aria-hidden="true" />
                 Carte
               </Link>
@@ -96,9 +112,7 @@ export default async function Terrains({
                   <h2 id="catalog-map-title">Localisations publiques</h2>
                   {mappable.length === 0 ? (
                     <p>
-                      Aucun emplacement n’est actuellement autorisé pour un affichage
-                      cartographique public. Les résultats filtrés restent accessibles
-                      dans la liste.
+                      Les positions exactes ne sont pas publiées. Retrouvez les indications d’accès sur chaque fiche ci-dessous.
                     </p>
                   ) : (
                     <p>{mappable.length} emplacement(s) vérifié(s) dans cette recherche.</p>
@@ -123,4 +137,3 @@ export default async function Terrains({
     </>
   );
 }
-

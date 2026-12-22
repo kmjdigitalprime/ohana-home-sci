@@ -1,3 +1,19 @@
+import { statSync } from "node:fs";
+import { isAbsolute, relative, resolve, sep } from "node:path";
+
+export function publicMediaExists(src: string) {
+  if (!src.startsWith("/") || src.startsWith("//") || src.includes("\\")) return false;
+  const publicRoot = resolve(process.cwd(), "public");
+  const filePath = resolve(publicRoot, `.${src}`);
+  const fromRoot = relative(publicRoot, filePath);
+  return fromRoot !== "" && fromRoot !== ".." && !fromRoot.startsWith(`..${sep}`) &&
+    !isAbsolute(fromRoot) && statSync(filePath, { throwIfNoEntry: false })?.isFile() === true;
+}
+
+export function publishedMediaPaths(paths: string[], allowed: boolean) {
+  return allowed ? [...new Set(paths)].filter(publicMediaExists) : [];
+}
+
 export type LandGalleryImage = {
   src: string;
   alt: string;
@@ -15,8 +31,6 @@ const landCovers: Record<string, string> = {
   "eloumdem-2-yaounde": "/ohana-terrain-parcelles-02.webp",
   ekoko: "/ohana-vision-cameroun.jpg",
   mbankomo: "/hero-cameroun.jpg",
-  "pk27-village-tonde-nkam":
-    "/terrains/pk27-village-tonde-nkam/pk27-village-tonde-nkam-aerial-01.jpg",
 };
 
 const landGalleries: Record<string, LandGalleryImage[]> = {

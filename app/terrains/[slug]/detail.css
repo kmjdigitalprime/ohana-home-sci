@@ -1,0 +1,27 @@
+.land-detail-hero {padding:clamp(20px,3vw,40px) 0}
+.land-detail-hero .back-link {display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-bottom:8px}
+.land-detail-hero h1 {margin:6px 0;font-size:clamp(2rem,5vw,3.9rem)}
+.land-detail-hero p {margin:0}
+.land-price {display:flex;gap:4px 14px;align-items:center;flex-wrap:wrap;color:var(--ink-soft);font-size:.9rem;margin-top:12px}
+.land-price strong {font-size:clamp(1.25rem,3vw,1.65rem);color:var(--orange-dark)}
+.land-detail-hero + .section {padding-top:clamp(18px,3vw,38px)}
+.detail .section-subtitle {font-size:clamp(1.6rem,3vw,2.2rem);line-height:1.15}
+.detail .facts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;background:transparent;padding:0;margin:16px 0;overflow:visible}
+.detail .fact {min-height:0;min-width:0;border:1px solid var(--line);border-radius:12px;padding:16px}
+.detail .notice p {margin:4px 0}
+.detail .land-location__visual {min-height:96px}
+.detail .detail-aside {background:var(--cream)}
+.detail-aside__price {display:grid;gap:2px}
+.detail-aside__price strong {font-size:clamp(1.2rem,2vw,1.55rem)}
+.detail-aside .btn {white-space:normal}
+.detail-aside h2, .detail .section-subtitle, .detail .land-steps h3 {overflow-wrap:anywhere}
+@media(max-width:1040px) {
+  .detail .land-steps__grid {grid-template-columns:minmax(0,1fr);display:grid;overflow:visible;margin:0;padding:0}
+  .detail .land-steps__grid article {min-height:0;min-width:0;padding:16px}
+  .detail .land-steps__grid article svg {margin-bottom:10px}
+}
+@media(max-width:540px) {
+  .detail .facts {grid-template-columns:minmax(0,1fr)}
+  .detail .land-location__visual {display:none}
+  .detail .fact {padding:12px 16px}
+}

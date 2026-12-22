@@ -8,6 +8,8 @@ import "./brand.css";
 import "./header.css";
 import "./footer.css";
 import "./land-gallery.css";
+import "./accessibility.css";
+import { lands } from "@/lib/data";
 import { Footer, Header } from "@/components/Site";
 import { socialNetworks } from "@/lib/editorial";
 
@@ -119,8 +121,9 @@ const realEstateAgent = {
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
+  const names = Object.fromEntries(lands.map(({ slug, name }) => [slug, name]));
   return (
-    <html lang="fr-CM">
+    <html lang="fr-CM" data-scroll-behavior="smooth">
       <body>
         <script
           type="application/ld+json"
@@ -128,9 +131,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             __html: JSON.stringify(realEstateAgent).replace(/</g, "\\u003c"),
           }}
         />
-        <Header />
-        <main id="contenu-principal">{children}</main>
-        <Footer />
+        <Header names={names} />
+        <main id="contenu-principal" tabIndex={-1}>{children}</main>
+        <Footer names={names} />
       </body>
     </html>
   );

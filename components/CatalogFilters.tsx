@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 
 type CatalogFiltersProps = {
-  values: { q: string; region: string; max: string; area: string };
+  values: { q: string; region: string; max: string };
+  view: "list" | "map";
   resultCount: number;
 };
 
@@ -14,8 +15,8 @@ function FilterFields({ values, mobile = false }: { values: CatalogFiltersProps[
   return (
     <>
       <div className="filter-field filter-field--wide">
-        <label htmlFor={`catalog-q-${suffix}`}>Ville, zone ou terrain</label>
-        <input id={`catalog-q-${suffix}`} name="q" type="search" defaultValue={values.q} placeholder="Ex. Yaoundé, Missolé…" />
+        <label htmlFor={`catalog-q-${suffix}`}>Lieu ou référence</label>
+        <input id={`catalog-q-${suffix}`} name="q" type="search" maxLength={100} defaultValue={values.q} placeholder="Ex. Yaoundé, OH-005…" />
       </div>
       <div className="filter-field">
         <label htmlFor={`catalog-region-${suffix}`}>Région</label>
@@ -26,68 +27,92 @@ function FilterFields({ values, mobile = false }: { values: CatalogFiltersProps[
       <div className="filter-field">
         <label htmlFor={`catalog-max-${suffix}`}>Prix maximal au m²</label>
         <select id={`catalog-max-${suffix}`} name="max" defaultValue={values.max}>
+          {values.max && !["5000", "10000", "15000"].includes(values.max) && <option value={values.max}>Jusqu’à {values.max} FCFA/m²</option>}
           <option value="">Tous les prix</option><option value="5000">Jusqu’à 5 000 FCFA/m²</option><option value="10000">Jusqu’à 10 000 FCFA/m²</option><option value="15000">Jusqu’à 15 000 FCFA/m²</option>
         </select>
-      </div>
-      <div className="filter-field">
-        <label htmlFor={`catalog-area-${suffix}`}>Superficie minimale</label>
-        <input id={`catalog-area-${suffix}`} name="area" type="number" min="0" defaultValue={values.area} placeholder="Non disponible" disabled title="Les surfaces ne sont pas encore confirmées" />
       </div>
     </>
   );
 }
 
-export function CatalogFilters({ values, resultCount }: CatalogFiltersProps) {
+export function CatalogFilters({ values, resultCount, view }: CatalogFiltersProps) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState(values.q);
+  const mapField = view === "map" && <input type="hidden" name="view" value="map" />;
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDialogElement>(null);
+
   useEffect(() => {
-    if (!open) return;
-    const close = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false);
+    const panel = panelRef.current;
+    if (!open || !panel) return;
+    const trigger = triggerRef.current;
     document.body.classList.add("filter-sheet-open");
-    window.addEventListener("keydown", close);
+    const desktop = window.matchMedia("(min-width: 801px)");
+    const close = () => setOpen(false);
+    desktop.addEventListener("change", close);
+    panel.showModal();
     return () => {
       document.body.classList.remove("filter-sheet-open");
-      window.removeEventListener("keydown", close);
+      desktop.removeEventListener("change", close);
+      panel.close();
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
     };
   }, [open]);
 
   return (
     <>
       <form className="filters filters--desktop">
+        {mapField}
         <FilterFields values={values} />
         <button className="btn" type="submit">Filtrer</button>
       </form>
       <div className="mobile-catalog-search">
-        <form className="mobile-catalog-search__bar">
-          <Search aria-hidden="true" />
-          <input name="q" type="search" defaultValue={values.q} placeholder="Ville, zone ou terrain" aria-label="Rechercher une ville, une zone ou un terrain" />
-          <button type="submit" aria-label="Lancer la recherche">Rechercher</button>
+        <form className="mobile-catalog-search__bar" role="search">
+          {mapField}
+          {values.region && <input type="hidden" name="region" value={values.region} />}
+          {values.max && <input type="hidden" name="max" value={values.max} />}
+          <input name="q" type="search" maxLength={100} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Lieu ou référence" aria-label="Lieu ou référence" />
+          <button type="submit" aria-label="Lancer la recherche"><Search aria-hidden="true" /></button>
         </form>
         <div className="mobile-catalog-search__chips" aria-label="Filtres rapides">
-          <Link className={!values.region ? "is-active" : undefined} href="/terrains">Tous</Link>
-          <Link className={values.region === "Littoral" ? "is-active" : undefined} href="/terrains?region=Littoral">Littoral</Link>
-          <Link className={values.region === "Centre" ? "is-active" : undefined} href="/terrains?region=Centre">Centre</Link>
-          <button type="button" onClick={() => setOpen(true)}><SlidersHorizontal aria-hidden="true" />Filtres</button>
+          {["", "Littoral", "Centre"].map((region) => {
+            const params = new URLSearchParams();
+            if (query.trim()) params.set("q", query.trim());
+            if (region) params.set("region", region);
+            if (values.max) params.set("max", values.max);
+            if (view === "map") params.set("view", view);
+            const active = region === values.region;
+            return <Link key={region} prefetch={false} aria-current={active ? "page" : undefined}
+              className={active ? "is-active" : undefined} href={params.size ? "/terrains?" + params : "/terrains"}>{region || "Tous"}</Link>;
+          })}
+          <button ref={triggerRef} type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}><SlidersHorizontal aria-hidden="true" />Filtres</button>
         </div>
       </div>
+      {values.max && <div className="mobile-filter-price">Jusqu’à {Number(values.max).toLocaleString("fr-FR")} FCFA/m²</div>}
       {open && (
-        <div className="filter-sheet" role="dialog" aria-modal="true" aria-labelledby="filter-sheet-title">
-          <button className="filter-sheet__backdrop" type="button" aria-label="Fermer les filtres" onClick={() => setOpen(false)} />
+        <dialog
+          className="filter-sheet"
+          ref={panelRef}
+          aria-labelledby="filter-sheet-title"
+          onCancel={() => setOpen(false)}
+          onClick={(event) => { if (event.target === event.currentTarget) setOpen(false); }}
+        >
           <div className="filter-sheet__panel">
             <div className="filter-sheet__header">
               <div><span>{resultCount} résultat{resultCount !== 1 ? "s" : ""}</span><h2 id="filter-sheet-title">Affiner la recherche</h2></div>
-              <button className="icon-btn" type="button" aria-label="Fermer" onClick={() => setOpen(false)}><X aria-hidden="true" /></button>
+              <button className="icon-btn" type="button" aria-label="Fermer les filtres" onClick={() => setOpen(false)}><X aria-hidden="true" /></button>
             </div>
             <form className="filter-sheet__form">
-              <FilterFields values={values} mobile />
+              {mapField}
+              <FilterFields values={{ ...values, q: query }} mobile />
               <div className="filter-sheet__actions">
                 <Link href="/terrains" onClick={() => setOpen(false)}>Réinitialiser</Link>
                 <button className="btn" type="submit">Afficher les résultats</button>
               </div>
             </form>
           </div>
-        </div>
+        </dialog>
       )}
     </>
   );
 }
-

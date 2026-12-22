@@ -89,7 +89,7 @@ export default function Home() {
           </div>
           <div className="section-link">
             <Link className="text-link" href="/terrains">
-              Voir les 9 références
+              Voir les {lands.length} références
               <ArrowRight size={18} aria-hidden="true" />
             </Link>
           </div>
@@ -421,4 +421,3 @@ export default function Home() {
     </>
   );
 }
-

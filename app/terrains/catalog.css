@@ -1,0 +1,37 @@
+.terrain-catalog-hero {padding: clamp(28px,4vw,52px) 0}
+.terrain-catalog-hero h1 {font-size:clamp(2.1rem,5vw,3.8rem);margin-top:8px;text-wrap:balance}
+.terrain-catalog-hero p {max-width: 650px; margin:14px 0 0;color:var(--ink-soft)}
+.terrain-catalog-hero + .section {padding-top:clamp(15px,2vw,28px)}
+.filters.filters--desktop {grid-template-columns:1.3fr 1fr 1fr auto;margin:0}
+.filters.filters--desktop :is(input,select) {min-width:0;font-size:1rem}
+.mobile-filter-price {display:none}
+.catalog-toolbar {flex-wrap:wrap;gap:10px}
+.catalog-toolbar p a, .view-switch a {display:inline-flex;align-items:center;min-height:44px}
+.terrain-catalog-hero + .section .empty {border-radius:16px;padding:clamp(24px,6vw,64px) 16px;background:var(--cream)}
+@media(max-width:800px) {
+  .terrain-catalog-hero + .section {padding-top:0}
+  .mobile-catalog-search {position:relative;padding:14px 0;margin:0;z-index:auto}
+  .mobile-catalog-search__bar {grid-template-columns:minmax(0,1fr) auto}
+  .mobile-catalog-search__bar input {height:44px}
+  .mobile-catalog-search__bar:focus-within {outline:2px solid var(--orange-dark)}
+  .mobile-catalog-search__bar button {display:grid;place-items:center;width:44px;min-height:44px;padding:0}
+  .mobile-catalog-search__bar button::after {content:none}
+  .mobile-catalog-search__bar button svg {color:white}
+  .mobile-catalog-search__chips {gap:4px;justify-content:space-between;overflow:visible;flex-wrap:wrap}
+  .mobile-catalog-search__chips :is(a,button) {min-height:44px;min-width:44px;justify-content:center;flex:1 0 auto;gap:4px;padding-inline:clamp(5px,1.4vw,12px)}
+  .mobile-filter-price {display:block;color:var(--orange-dark);font-weight:700;font-size:.9rem;margin-top:10px}
+  .filter-sheet__header .icon-btn {display:grid}
+  dialog.filter-sheet {
+    width:100%;height:100%;height:100dvh;max-width:none;max-height:none;
+    padding:0;margin:0;border:0;color:inherit;background:transparent;grid-template-columns:minmax(0,1fr)
+  }
+  dialog.filter-sheet::backdrop {background:rgb(6 13 9 / 58%);backdrop-filter:blur(3px)}
+  .filter-sheet__panel {overscroll-behavior:contain}
+  .filter-sheet__header h2 {font-size:clamp(22px,6vw,30px)}
+  .filter-sheet__actions {margin-bottom:0;padding-bottom:0;position:static}
+  .filter-sheet__actions .btn {padding-inline:8px;white-space:normal;line-height:1.3}
+}
+@media(max-width:380px) {
+  .filter-sheet__actions {grid-template-columns:1fr;gap:4px;justify-items:center}
+  .filter-sheet__actions .btn {grid-row:1}
+}
