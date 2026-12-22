@@ -60,13 +60,15 @@ export default async function Detail({ params }: { params: Promise<{ slug: strin
   if (!land) notFound();
   const showMap = land.mapPublicationAllowed && land.mapVerified &&
     (land.mapPrecision === "exact" || land.mapPrecision === "approximate");
+  const referencePrice = land.pricePerSqm;
   const similarLands = lands
     .filter((item) => item.slug !== land.slug && item.region === land.region)
-    .sort(
-      (first, second) =>
-        (land.pricePerSqm === null || first.pricePerSqm === null ? 0 : Math.abs(first.pricePerSqm - land.pricePerSqm)) -
-        (land.pricePerSqm === null || second.pricePerSqm === null ? 0 : Math.abs(second.pricePerSqm - land.pricePerSqm)),
-    )
+    .sort((a, b) => {
+      if (referencePrice === null) return 0;
+      if (a.pricePerSqm === null) return b.pricePerSqm === null ? 0 : 1;
+      if (b.pricePerSqm === null) return -1;
+      return Math.abs(a.pricePerSqm - referencePrice) - Math.abs(b.pricePerSqm - referencePrice);
+    })
     .slice(0, 3);
   const publishedPhotos = publishedMediaPaths(land.photos, land.mediaPublicationAllowed);
   const publishedDroneImages = publishedMediaPaths(land.droneImages, land.mediaPublicationAllowed);
@@ -93,7 +95,11 @@ export default async function Detail({ params }: { params: Promise<{ slug: strin
           <p>
             {land.zone !== land.name && land.zone + " · "}{land.access}
           </p>
-          <div className="land-price"><strong>{fcfa(land.pricePerSqm)}</strong> Prix indicatif</div>
+          <div className="land-price">
+            {referencePrice === null ? <strong>Prix non communiqué</strong> : (
+              <><strong>{fcfa(referencePrice)}</strong> Prix indicatif</>
+            )}
+          </div>
         </div>
       </div>
 
@@ -111,11 +117,13 @@ export default async function Detail({ params }: { params: Promise<{ slug: strin
               mediaPublicationAllowed={hasPublishedMedia}
             />}
 
-            <TerrainBudgetSimulator key={land.slug + "-estimate"} lands={[{ name: land.name, slug: land.slug, pricePerSqm: land.pricePerSqm }]} />
+            {referencePrice !== null && (
+              <TerrainBudgetSimulator key={land.slug + "-estimate"} lands={[{ name: land.name, slug: land.slug, pricePerSqm: referencePrice }]} />
+            )}
             <h2 className="section-subtitle">Informations communiquées</h2>
             <div className="facts">
               <div className="fact">
-                <small>Prix indicatif</small>
+                <small>{referencePrice === null ? "Prix au m²" : "Prix indicatif"}</small>
                 <br />
                 <b>{fcfa(land.pricePerSqm)}</b>
               </div>
@@ -193,7 +201,7 @@ export default async function Detail({ params }: { params: Promise<{ slug: strin
             <span className="status">{land.id} · {land.region}</span>
             <h2>{land.name}</h2>
             <p className="detail-aside__price">
-              <small>Prix indicatif</small>
+              <small>{referencePrice === null ? "Prix au m²" : "Prix indicatif"}</small>
               <strong>{fcfa(land.pricePerSqm)}</strong>
             </p>
             <EventLink
@@ -222,7 +230,9 @@ export default async function Detail({ params }: { params: Promise<{ slug: strin
               <div>
                 <span className="eyebrow">Dans la même région</span>
                 <h2 id="similar-lands-title">Terrains similaires</h2>
-                <p>Dans la même région, les prix au m² les plus proches de celui de {land.name} apparaissent en premier.</p>
+                <p>{referencePrice === null
+                  ? "Découvrez d’autres terrains dans cette région."
+                  : "Les prix au m² les plus proches du prix indiqué apparaissent en premier."}</p>
               </div>
               <Link className="text-link" href={`/terrains?region=${encodeURIComponent(land.region)}`}>
                 Voir toute la région

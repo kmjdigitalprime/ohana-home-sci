@@ -3,9 +3,14 @@
 html{scroll-padding-block:110px 90px}
 .nav a,.footer-links a,.text-link,.back-link,.land-card h3 a,.land-card__link{min-height:44px;display:inline-flex;align-items:center}
 .hero-carousel__controls>button{min-width:44px;min-height:44px}
-.hero-carousel__dots button,.hero-carousel__dots button.is-active{min-width:44px;min-height:44px}
+.hero-carousel__dots{gap:0;padding:0}
+.hero-carousel__dots button,.hero-carousel__dots button.is-active{width:44px;height:44px;display:grid;place-items:center;background:transparent}
+.hero-carousel__dots button::after{content:"";width:18px;height:4px;border-radius:4px;background:#ffffffad}
+.hero-carousel__dots button.is-active::after{width:30px;background:#ffad74}
+.land-card__illustration{position:absolute;inset-block-start:12px;inset-inline-start:12px;z-index:2;background:rgb(15 34 21 / 85%);color:white;font-size:12px;line-height:1.5;padding:3px 10px;border-radius:12px}
+.detail>*{min-width:0}
 .form .row>*,.split>*{min-width:0}
 .form .field :is(input,textarea){min-height:48px;font-size:16px}
 @media(min-width:801px){.home-hero--carousel .home-hero__inner{padding-bottom:150px}.home-hero--carousel .hero-carousel__controls,.home-hero--carousel .hero-scroll{bottom:86px}}
-@media(max-width:800px){.home-hero--carousel .home-hero__inner{padding-block:110px 86px}.hero-carousel__controls{bottom:18px;inset-inline:0;justify-content:center}.mobile-hero-search__field input{font-size:16px}}
+@media(max-width:800px){.home-hero--carousel .home-hero__inner{padding-block:110px 86px}.hero-carousel__controls{bottom:18px;inset-inline:0;gap:0;justify-content:center}.mobile-hero-search__field input{font-size:16px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
