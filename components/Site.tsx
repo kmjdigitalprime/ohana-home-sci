@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ChevronDown,
   House,
@@ -62,16 +62,14 @@ export function Header({ names }: SiteProps) {
     };
   }, []);
 
-  useEffect(() => {
-    document.body.classList.toggle("menu-open", open);
+  useLayoutEffect(() => {
     if (!open) return;
 
-    const previouslyFocused = document.activeElement as HTMLElement | null;
-    const focusMenu = requestAnimationFrame(() => {
-      menuRef.current
-        ?.querySelector<HTMLElement>('a[href], button:not([disabled])')
-        ?.focus();
-    });
+    const trigger = menuButtonRef.current;
+    document.body.classList.add("menu-open");
+    menuRef.current
+      ?.querySelector<HTMLElement>('a[href], button:not([disabled])')
+      ?.focus({ preventScroll: true });
 
     const manageMenuKeyboard = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -101,10 +99,9 @@ export function Header({ names }: SiteProps) {
 
     document.addEventListener("keydown", manageMenuKeyboard);
     return () => {
-      cancelAnimationFrame(focusMenu);
       document.body.classList.remove("menu-open");
       document.removeEventListener("keydown", manageMenuKeyboard);
-      if (previouslyFocused?.isConnected) previouslyFocused.focus();
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
     };
   }, [open]);
 
