@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
+import { spawn } from "node:child_process";
+import { setTimeout as wait } from "node:timers/promises";
 
 const live = process.argv.includes("--production");
 const baseURL = live ? "https://ohanahomesci.com" : "http://127.0.0.1:3000";
@@ -25,6 +27,14 @@ async function open(page, path) {
   await page.locator("h1:visible").first().waitFor();
   if (path === "/" || path.startsWith("/terrains")) await page.waitForLoadState("networkidle");
   await page.evaluate(() => document.fonts.ready.then(() => true));
+  if (!path.includes("?")) {
+    const canonical = await page.locator('link[rel="canonical"]').first().getAttribute("href");
+    assert.equal(new URL(canonical).pathname, path);
+    assert.ok((await page.title()).trim());
+    for (const tag of ['meta[name="description"]', 'meta[property="og:image"]', 'meta[name="twitter:card"]']) {
+      assert.ok(await page.locator(tag).first().getAttribute("content"), path + " " + tag);
+    }
+  }
   await checkWidth(page, path);
   console.log(res.status(), path, page.viewportSize().width);
 }
@@ -53,8 +63,11 @@ async function checkGallery(page) {
   assert.equal(await page.locator("#simulateur").count(), 0);
   if (page.viewportSize().width === 375) {
     const stage = page.locator(".land-gallery__stage");
-    await stage.dispatchEvent("touchstart", { touches: [{ identifier: 1, clientX: 240, clientY: 80 }] });
-    await stage.dispatchEvent("touchend", { changedTouches: [{ identifier: 1, clientX: 80, clientY: 80 }] });
+    await stage.evaluate(element => {
+      const point = clientX => new Touch({ identifier: 1, target: element, clientX, clientY: 80 });
+      element.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [point(240)] }));
+      element.dispatchEvent(new TouchEvent("touchend", { bubbles: true, changedTouches: [point(80)] }));
+    });
     await page.waitForFunction(() => document.querySelector(".land-gallery__counter")?.textContent.trim() === "2 / 4");
   }
   const thumbs = page.locator(".land-gallery__thumbnails button");
@@ -77,6 +90,7 @@ async function checkGallery(page) {
   assert.match(await page.locator("#enquiry-request").inputValue(), /PK27/);
   const url = new URL(await page.locator(".detail-aside a[href*='wa.me']").first().getAttribute("href"));
   assert.match(url.searchParams.get("text"), /PK27/);
+  assert.ok(await page.locator(".similar-lands .land-card").count() > 0);
   assert.equal(await page.locator('.similar-lands a[href="' + pk + '"]').count(), 0);
 }
 
@@ -86,7 +100,7 @@ async function checkSimulator(page) {
   const amount = sim.locator("input");
   const price = Number((await sim.locator("option:checked").textContent()).split("·").pop().replace(/\D/g, ""));
   assert.ok(price > 0);
-  for (const bad of ["", "-1", "0", "999999999999"]) {
+  for (const bad of ["", "-1", "0", "0.5", "1", "999999999999"]) {
     await amount.fill(bad);
     await sim.locator("#estimate-error").waitFor();
     assert.equal(await sim.locator("a").count(), 0);
@@ -113,11 +127,42 @@ async function checkVisit(page) {
   await form.locator("#enquiry-contact").fill("test@example.invalid");
   await form.locator("#enquiry-slot").fill("Samedi matin");
   assert.equal(new URL(page.url()).origin, "http://127.0.0.1:3000");
+  // The application deduplicates enquiries within one calendar minute.
+  const seconds = new Date().getUTCSeconds();
+  if (seconds >= 45) await wait((61 - seconds) * 1000);
   const response = page.waitForResponse(res => res.url() === baseURL + "/api/enquiries" && res.request().method() === "POST");
   await form.locator("button[type=submit]").click();
-  assert.equal((await response).status(), 201);
+  const saved = await response;
+  assert.equal(saved.status(), 201);
+  const submitted = saved.request().postDataJSON();
+  assert.equal(submitted.landSlug, "mangoule-pk36");
   await form.locator('[role="status"]').waitFor();
   assert.match(await form.locator('[role="status"]').textContent(), /reste à confirmer/);
+
+  // Only the disposable CI checkout may receive test POSTs on a second process.
+  if (process.env.GITHUB_ACTIONS !== "true") return;
+  const second = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", "3017"], {
+    stdio: "inherit",
+  });
+  try {
+    const target = "http://127.0.0.1:3017/api/enquiries";
+    const send = payload => fetch(target, {
+      method: "POST", redirect: "error", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    for (let attempt = 0; attempt < 30; attempt++) {
+      assert.equal(second.exitCode, null);
+      if (await fetch("http://127.0.0.1:3017/", { redirect: "error" }).then(r => r.ok).catch(() => false)) break;
+      await wait(200);
+    }
+    assert.equal((await send({})).status, 400);
+    const duplicate = await send(submitted);
+    assert.equal(duplicate.status, 409);
+    assert.match((await duplicate.json()).message, /déjà/);
+    console.log("Local enquiry: 201, invalid input: 400, duplicate in a fresh server process with the same storage: 409");
+  } finally {
+    second.kill();
+  }
 }
 
 try {
@@ -140,6 +185,13 @@ try {
           await page.locator(".footer").waitFor({ state: "attached" });
           assert.ok(await page.locator('link[rel="manifest"]').count());
           assert.ok(await page.locator('link[rel*="icon"]').count());
+          assert.equal(await page.locator('.skip-link[href="#contenu-principal"]').count(), 1);
+          const dots = page.locator(".hero-carousel__dots button");
+          assert.equal(await dots.count(), 5);
+          await dots.nth(1).click();
+          await page.waitForFunction(() => document.querySelectorAll(".hero-carousel__dots button")[1]?.getAttribute("aria-current") === "true");
+          const targets = await dots.evaluateAll(buttons => buttons.every(b => b.offsetWidth >= 44 && b.offsetHeight >= 44));
+          assert.ok(targets, "Carousel hit areas");
           if (width === 375) {
             await page.locator(".menu-btn").click();
             await page.locator("#mobile-navigation").waitFor();
@@ -169,6 +221,11 @@ try {
         await page.waitForURL(/q=mangoule/);
         await page.waitForFunction(() => document.querySelectorAll(".land-card").length === 1);
         assert.match(await page.locator(".land-card h3").innerText(), /Mangoulé/);
+        await open(page, "/terrains?region=Centre&view=map");
+        await page.locator(".catalog-map").waitFor();
+        assert.equal(await page.locator(".land-card").count(), 4);
+        await open(page, "/terrains?q=OH-010");
+        assert.equal(await page.locator(".land-card").count(), 1);
         await open(page, "/terrains?max=5000");
         assert.equal(await page.locator('.land-card a[href="' + pk + '"]').count(), 0);
         await open(page, "/terrains?q=aucunresultatxyz");
