@@ -1,3 +1,4 @@
+import { TerrainFilm } from "@/components/TerrainFilm";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -117,6 +118,7 @@ export default async function Detail({ params }: { params: Promise<{ slug: strin
               mediaPublicationAllowed={hasPublishedMedia}
             />}
 
+            {land.slug === "missole-pk33" && <TerrainFilm detail />}
             {referencePrice !== null && (
               <TerrainBudgetSimulator key={land.slug + "-estimate"} lands={[{ name: land.name, slug: land.slug, pricePerSqm: referencePrice }]} />
             )}
