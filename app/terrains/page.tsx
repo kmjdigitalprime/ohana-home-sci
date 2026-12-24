@@ -5,6 +5,8 @@ import { TerrainBudgetSimulator } from "@/components/TerrainBudgetSimulator";
 import { CatalogFilters } from "@/components/CatalogFilters";
 import { LandCard } from "@/components/LandCard";
 import { lands } from "@/lib/data";
+import { matching, searchMessage } from "@/lib/land-search";
+import { whatsappMessage } from "@/lib/contact";
 import "./catalog.css";
 
 export const metadata = pageMetadata(
@@ -16,8 +18,10 @@ export const metadata = pageMetadata(
 type SearchValue = string | string[] | undefined;
 
 const firstValue = (value: SearchValue) => (Array.isArray(value) ? value[0] ?? "" : value ?? "");
-const normalizeSearch = (value: string) =>
-  value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("fr-CM").trim();
+const positive = (value: SearchValue, limit = Number.MAX_SAFE_INTEGER) => {
+  const n = Number(firstValue(value));
+  return Number.isSafeInteger(n) && n > 0 && n <= limit ? String(n) : "";
+};
 
 export default async function Terrains({
   searchParams,
@@ -26,23 +30,10 @@ export default async function Terrains({
 }) {
   const params = await searchParams;
   const q = firstValue(params.q).trim().slice(0, 100);
-  const query = normalizeSearch(q);
-  const queryTerms = query.split(/\s+/).filter(Boolean);
   const region = lands.find((land) => land.region === firstValue(params.region))?.region ?? "";
-  const price = Number(firstValue(params.max));
-  const max = Number.isSafeInteger(price) && price > 0 ? price : 0;
   const view = firstValue(params.view) === "map" ? "map" : "list";
-
-  const results = lands.filter((land) => {
-    const text = normalizeSearch(
-      [land.id, land.slug, land.name, land.zone, land.region, land.department, land.landmark].join(" "),
-    );
-    return (
-      queryTerms.every((term) => text.includes(term)) &&
-      (!region || land.region === region) &&
-      (!max || (land.pricePerSqm !== null && land.pricePerSqm <= max))
-    );
-  });
+  const filters = { q, region, max: positive(params.max), access: positive(params.access), surface: positive(params.surface, 100000000) };
+  const results = matching(lands, filters);
 
   const mappable = results.filter(
     (land) =>
@@ -54,7 +45,6 @@ export default async function Terrains({
   );
 
   const viewParams = new URLSearchParams();
-  const filters = { q, region, max: max ? String(max) : "" };
   Object.entries(filters).forEach(([key, value]) => {
     if (value) viewParams.set(key, value);
   });
@@ -74,6 +64,13 @@ export default async function Terrains({
       <section className="section">
         <div className="container">
           <CatalogFilters key={mapHref + view} values={filters} resultCount={results.length} view={view} />
+          {viewParams.size > 1 && (
+            <div className="catalog-advice">
+              {filters.surface && <span>Souhait de {filters.surface} m² · Superficies à confirmer avec l’agence.</span>}
+              {filters.access && <span>À {filters.access} m maximum de la route</span>}
+              <a href={whatsappMessage(searchMessage(filters))}>Envoyer mes critères sur WhatsApp</a>
+            </div>
+          )}
           {results.length > 0 && (
             <TerrainBudgetSimulator key={listHref} lands={results.map(({ name, slug, pricePerSqm }) => ({ name, slug, pricePerSqm }))} />
           )}
@@ -81,7 +78,7 @@ export default async function Terrains({
           <div className="catalog-toolbar">
             <p aria-live="polite">
               {results.length} résultat{results.length !== 1 ? "s" : ""}
-              {(q || region || max > 0) && <Link href="/terrains">Réinitialiser</Link>}
+              {viewParams.size > 1 && <Link href="/terrains">Réinitialiser</Link>}
             </p>
             <div className="view-switch" aria-label="Choisir l’affichage">
               <Link aria-current={view === "list" ? "page" : undefined} className={view === "list" ? "is-active" : undefined} href={listHref}>

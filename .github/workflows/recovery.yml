@@ -26,6 +26,9 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Audit application dependencies
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Typecheck
         run: npm run typecheck
 
@@ -369,6 +372,9 @@ jobs:
           done
           echo "::error::The public articles page did not update."
           exit 1
+
+      - name: Exercise search, video, FAQ and local visit requests
+        run: node scripts/verify-immersive.mjs
 
       - name: Upload responsive screenshots
         if: always()
