@@ -1,11 +1,12 @@
 "use client";
 
+import type { Criteria } from "@/lib/land-search";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 
 type CatalogFiltersProps = {
-  values: { q: string; region: string; max: string };
+  values: Criteria;
   view: "list" | "map";
   resultCount: number;
 };
@@ -30,6 +31,19 @@ function FilterFields({ values, mobile = false }: { values: CatalogFiltersProps[
           {values.max && !["5000", "10000", "15000"].includes(values.max) && <option value={values.max}>Jusqu’à {values.max} FCFA/m²</option>}
           <option value="">Tous les prix</option><option value="5000">Jusqu’à 5 000 FCFA/m²</option><option value="10000">Jusqu’à 10 000 FCFA/m²</option><option value="15000">Jusqu’à 15 000 FCFA/m²</option>
         </select>
+      </div>
+      <div className="filter-field">
+        <label htmlFor={`catalog-access-${suffix}`}>Distance de la route</label>
+        <select id={`catalog-access-${suffix}`} name="access" defaultValue={values.access}>
+          <option value="">Toutes distances</option>
+          {[500, 1000, 5000, 10000, Number(values.access)].filter((n,i,a) => n && a.indexOf(n) === i).map(n =>
+            <option key={n} value={n}>Jusqu’à {n} m</option>)}
+        </select>
+      </div>
+      <div className="filter-field">
+        <label htmlFor={`catalog-surface-${suffix}`}>Surface souhaitée (m²)</label>
+        <input type="number" min="1" max="100000000" name="surface" id={`catalog-surface-${suffix}`} inputMode="numeric" defaultValue={values.surface} placeholder="Souhait, sans filtrage" aria-describedby={"surface-help-" + suffix} />
+        <small id={"surface-help-" + suffix}>Pour l’agence, sans limiter les résultats.</small>
       </div>
     </>
   );
@@ -70,6 +84,8 @@ export function CatalogFilters({ values, resultCount, view }: CatalogFiltersProp
         <form className="mobile-catalog-search__bar" role="search">
           {mapField}
           {values.region && <input type="hidden" name="region" value={values.region} />}
+          {values.access && <input type="hidden" name="access" value={values.access} />}
+          {values.surface && <input type="hidden" name="surface" value={values.surface} />}
           {values.max && <input type="hidden" name="max" value={values.max} />}
           <input name="q" type="search" maxLength={100} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Lieu ou référence" aria-label="Lieu ou référence" />
           <button type="submit" aria-label="Lancer la recherche"><Search aria-hidden="true" /></button>
@@ -80,6 +96,8 @@ export function CatalogFilters({ values, resultCount, view }: CatalogFiltersProp
             if (query.trim()) params.set("q", query.trim());
             if (region) params.set("region", region);
             if (values.max) params.set("max", values.max);
+            if (values.access) params.set("access", values.access);
+            if (values.surface) params.set("surface", values.surface);
             if (view === "map") params.set("view", view);
             const active = region === values.region;
             return <Link key={region} prefetch={false} aria-current={active ? "page" : undefined}

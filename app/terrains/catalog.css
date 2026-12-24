@@ -2,7 +2,7 @@
 .terrain-catalog-hero h1 {font-size:clamp(2.1rem,5vw,3.8rem);margin-top:8px;text-wrap:balance}
 .terrain-catalog-hero p {max-width: 650px; margin:14px 0 0;color:var(--ink-soft)}
 .terrain-catalog-hero + .section {padding-top:clamp(15px,2vw,28px)}
-.filters.filters--desktop {grid-template-columns:1.3fr 1fr 1fr auto;margin:0}
+.filters.filters--desktop {grid-template-columns:repeat(3,minmax(0,1fr));margin:0}
 .filters.filters--desktop :is(input,select) {min-width:0;font-size:1rem}
 .mobile-filter-price {display:none}
 .catalog-toolbar {flex-wrap:wrap;gap:10px}
@@ -35,3 +35,8 @@
   .filter-sheet__actions {grid-template-columns:1fr;gap:4px;justify-items:center}
   .filter-sheet__actions .btn {grid-row:1}
 }
+
+.catalog-advice{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding-block:8px}
+.catalog-advice a{display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:.24em;color:var(--forest)}
+.filters.filters--desktop .filter-field{min-width:0}
+.filter-sheet__panel{max-height:94dvh;overflow-y:auto}
