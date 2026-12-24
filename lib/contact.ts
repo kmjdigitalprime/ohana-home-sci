@@ -4,6 +4,8 @@ export function whatsappMessage(message: string) {
 
 export function whatsapp(label?: string) {
   return whatsappMessage(
-    `Bonjour OHANA HOME, je souhaite obtenir des informations${label ? " sur le terrain " + label : " sur vos terrains"}.`,
+    label
+      ? "Bonjour OHANA HOME SCI, je souhaite obtenir des informations sur " + label + ". Pourriez-vous préciser les disponibilités, les documents consultables et les modalités de visite ?"
+      : "Bonjour OHANA HOME SCI, je souhaite obtenir des informations sur vos terrains.",
   );
 }

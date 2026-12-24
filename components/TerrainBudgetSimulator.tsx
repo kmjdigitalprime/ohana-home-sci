@@ -17,7 +17,7 @@ const money = (value: number) =>
 
 type EstimateLand = Pick<Land, "name" | "slug" | "pricePerSqm">;
 
-export function TerrainBudgetSimulator({ lands }: { lands: EstimateLand[] }) {
+export function TerrainBudgetSimulator({ lands, expanded = false }: { lands: EstimateLand[]; expanded?: boolean }) {
   const [mode, setMode] = useState<Mode>("budget");
   const [selectedSlug, setSelectedSlug] = useState("");
   const [amounts, setAmounts] = useState({ budget: "5000000", surface: "500" });
@@ -47,7 +47,7 @@ export function TerrainBudgetSimulator({ lands }: { lands: EstimateLand[] }) {
       : `Bonjour OHANA HOME SCI, je souhaite vérifier une estimation pour ${selectedLand.name}. Je vise environ ${money(numericInput)} m², soit un budget indicatif de ${money(estimatedBudget)} FCFA au prix affiché. Merci de me confirmer les informations et disponibilités.`;
 
   return (
-    <details className={styles.simulator} id="simulateur">
+    <details className={styles.simulator} id="simulateur" open={expanded || undefined}>
       <summary className={styles.intro}>
         <span className={styles.icon} aria-hidden="true"><Calculator /></span>
         <span>Estimer mon budget ou ma superficie</span>
@@ -57,10 +57,10 @@ export function TerrainBudgetSimulator({ lands }: { lands: EstimateLand[] }) {
       <div className={styles.controls}>
         <div className={styles.modeGroup} role="group" aria-label="Type d’estimation">
           <button type="button" aria-pressed={mode === "budget"} onClick={() => setMode("budget")}>
-            Par budget
+            {expanded ? "J’ai un budget" : "Par budget"}
           </button>
           <button type="button" aria-pressed={mode === "surface"} onClick={() => setMode("surface")}>
-            Par superficie
+            {expanded ? "Je vise une surface" : "Par superficie"}
           </button>
         </div>
 
@@ -104,7 +104,7 @@ export function TerrainBudgetSimulator({ lands }: { lands: EstimateLand[] }) {
       <div className={styles.result} aria-live="polite" aria-atomic="true">
         <div>
           <span>{mode === "budget" ? "Superficie théorique" : "Budget indicatif"}</span>
-          <strong>
+          <strong key={mode + input + selectedLand.slug}>
             {!inputIsValid
               ? "—"
               : mode === "budget"
@@ -122,7 +122,7 @@ export function TerrainBudgetSimulator({ lands }: { lands: EstimateLand[] }) {
             rel="noopener noreferrer"
           >
             <MessageCircle aria-hidden="true" />
-            Vérifier avec un conseiller
+            Vérifier mon estimation sur WhatsApp
             <ArrowUpRight aria-hidden="true" />
           </a>
         ) : (
