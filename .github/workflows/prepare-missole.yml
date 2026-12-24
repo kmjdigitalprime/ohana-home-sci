@@ -1,0 +1,117 @@
+name: Préparation ponctuelle des extraits de Missolé
+on:
+  push:
+    branches: [feature/ohana-cinematic-experience]
+    paths: [.github/workflows/prepare-missole.yml]
+permissions:
+  contents: read
+jobs:
+  media:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Read selected frames and check their size
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p sources public/videos public/images
+          while read -r part size sha; do
+            gh api "repos/$GITHUB_REPOSITORY/git/blobs/$sha" --jq .content | base64 -d > "sources/$part.pngs"
+            test "$(stat -c %s "sources/$part.pngs")" = "$size"
+          done <<'FRAMES'
+          000 3435610 29dc062cf981281f6c5f1550acb29dae9f65fa26
+          001 3486480 f1cb2f2d59ab2aca1e1354f9bd678f810a8e0407
+          002 3448746 0f2dfffb76e0a7d2468a548c043549338f90898e
+          003 3423071 50561175dffb32f1c13e5e80b7eddd53c57a379f
+          004 3433124 7099a8d83c5dd7647b235dfe877d5798c10e171f
+          005 3417153 70e29d3ef035fe2a334e5a22f18bc5acd12132ef
+          006 3375179 99fa3de615d1463d471806b937f9659fcf694f01
+          007 3620671 76ac0650c6aef20540509c2498c8c0cd3dfb7958
+          008 3697054 30ad4ebe2e65260dd1ca03b79ce47d74ebabf544
+          009 3689212 4c5e1560932ebe0061cce69ef14690a62a2f3333
+          010 3744270 c27b209fe98c12af2dc05c8ca88364e6fc2b9676
+          011 3733670 a760845b74e770f12b3188a17bd6b77ef18a33d4
+          012 3757261 bc029da9a3222c8781bca94b2def5d32a08325e7
+          013 3771359 7300b4aa3b4b7c99a22399bea31e2145b6d37d79
+          014 4149966 e632d3600819846e8983163400b380153bfd7b2d
+          015 4036695 31172e28611cb4e475816c3193cca47159851508
+          016 3941462 748f753c440f262cd28d40af971d584f1ff4f2de
+          017 3873942 7d30ae586477e52abb939ec331ac848bfe50f8c8
+          018 3827393 2d366b5155bfa98b5332649d865741fa8886a2bc
+          019 3765921 03256b7e3272c7eb7d8d2142cf37ba823601a124
+          020 2925182 326d7a3bb64b67e0437181f0a73ebfbecbaf6146
+          021 4087218 1f980bba4989d54db323a209b27786676eb2ee9b
+          022 4084807 aa875fcaa60bf2521a5b0a9387ffb8304151f735
+          023 3825076 8edac717c0e979c293b7ae27cfd8e42bbbcef74e
+          024 3760862 16783aea82ff03cb5f19101d9a4313c4e254d562
+          025 3825437 1146e5fac8dbb1d6360e7074006dd96617d56eab
+          026 3904358 e9b42fd8691510d0ad279406357fa45da2ff220d
+          027 3923527 1e5df58784e56758da7bc388b55a8c644b59b711
+          028 3401767 4fd77ad6f16d3a73eab971ee2e9b4a1377940047
+          029 3406521 e7346de52b17fb5c14007edc4f6cd9cc548005f3
+          030 3377362 d247dce425e978f0f91a0df40003ac825b35a924
+          031 3374334 ea6c93b40eba781bf99eb91cba10d72080382ddd
+          032 3389558 66c666b3703c58f8f4a49d69176095d0265ee4f2
+          033 3399032 ebdd8680fb23297b1fa09e4c1b17cb782e89ac22
+          FRAMES
+          cat sources/*.pngs > aerial.bin
+      - name: Encode silent clips and stills
+        shell: bash
+        run: |
+          set -eu
+          if ! command -v ffmpeg; then
+            sudo apt-get -qq update
+            sudo apt-get install -y -qq ffmpeg
+          fi
+          ffmpeg -v error -f image2pipe -framerate 12 -c:v png -i aerial.bin -an -pix_fmt yuv444p -c:v ffv1 frames.mkv
+          test "$(ffprobe -v error -count_frames -show_entries stream=nb_read_frames -of csv=p=0 frames.mkv)" = 204
+          # 4 x 3.5 s, with 0.5 s of overlap per cut, including the loop point.
+          ffmpeg -v error -filter_complex_threads 2 -i frames.mkv -filter_complex "
+            [0:v]fps=24,split=6[a][b][c][d][e][f];
+            [a]trim=start=0.5:end=3.5,setpts=PTS-STARTPTS[A];
+            [b]trim=start=3.5:end=7,setpts=PTS-STARTPTS[B];
+            [c]trim=start=7:end=10.5,setpts=PTS-STARTPTS[C];
+            [d]trim=start=10.5:end=14,setpts=PTS-STARTPTS[D];
+            [e]trim=end=0.5,setpts=PTS-STARTPTS[E];
+            [f]trim=start=14:end=17,setpts=PTS-STARTPTS[F];
+            [A][B]xfade=transition=fade:duration=0.5:offset=2.5[ab];
+            [ab][C]xfade=transition=fade:duration=0.5:offset=5.5[abc];
+            [abc][D]xfade=transition=fade:duration=0.5:offset=8.5,split[loop][intro];
+            [loop][E]xfade=transition=fade:duration=0.5:offset=11.5,format=yuv420p[hero];
+            [intro][F]xfade=transition=fade:duration=0.5:offset=11.5,fade=t=out:st=14:d=0.5,format=yuv420p[film]"             -map "[hero]" -an -c:v ffv1 hero.mkv             -map "[film]" -an -c:v libx264 -crf 19 -preset medium -movflags +faststart public/videos/ohana-missole-pk33.mp4
+          ffmpeg -v error -i hero.mkv -an -c:v libx264 -preset medium -crf 22 -movflags +faststart public/videos/ohana-hero.mp4
+          ffmpeg -v error -i hero.mkv -an -c:v libvpx-vp9 -row-mt 1 -b:v 0 -crf 31 -cpu-used 3 public/videos/ohana-hero.webm
+          ffmpeg -v error -i hero.mkv -frames:v 1 -quality 88 public/images/ohana-hero-poster.webp
+          ffmpeg -v error -ss 6.5 -i hero.mkv -frames:v 1 -quality 88 public/images/ohana-video-thumbnail.webp
+          for asset in public/videos/* public/images/*; do
+            echo "$asset $(stat -c %s "$asset")"
+            ffprobe -v error -show_entries stream=codec_name,width,height:format=duration -of csv=p=0 "$asset"
+            ffmpeg -v error -xerror -i "$asset" -f null -
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ohana-media
+          path: public
+          retention-days: 2
+  save:
+    needs: media
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ohana-media
+          path: public
+      - name: Save the five public media objects without updating any branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for file in public/videos/ohana-hero.mp4 public/videos/ohana-hero.webm public/videos/ohana-missole-pk33.mp4 public/images/ohana-hero-poster.webp public/images/ohana-video-thumbnail.webp; do
+            sha=$(base64 -w0 "$file" | jq -Rs '{encoding:"base64",content:.}' | gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input - --jq .sha)
+            test "$sha" = "$(git hash-object "$file")"
+            echo "MEDIA $file $sha"
+          done
