@@ -229,8 +229,11 @@
     margin-bottom: -72px;
   }
 
-  .site-header.is-scrolled,
-  .site-header--home.is-scrolled,
+  .site-header.site-header--home.is-scrolled {
+    background: rgb(10 24 15 / 97%);
+    color: white;
+  }
+
   .site-header:not(.site-header--home) {
     border-bottom-color: rgb(20 32 23 / 8%);
     background: rgb(255 255 255 / 96%);
@@ -278,8 +281,7 @@
     color: white;
   }
 
-  .site-header:not(.site-header--home) .menu-btn,
-  .site-header.is-scrolled .menu-btn {
+  .site-header:not(.site-header--home) .menu-btn {
     border-color: rgb(25 37 28 / 12%);
     background: #f8f7f3;
     color: var(--ink);

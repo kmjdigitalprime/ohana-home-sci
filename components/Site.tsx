@@ -144,7 +144,7 @@ export function Header({ names }: SiteProps) {
             priority
             variant="primary"
             theme={isHome || scrolled ? "dark" : "light"}
-            mobileTheme={isHome && !scrolled ? "dark" : "light"}
+            mobileTheme={isHome ? "dark" : "light"}
           />
           <nav className="nav" aria-label="Navigation principale">
             {navigation.map((item) =>

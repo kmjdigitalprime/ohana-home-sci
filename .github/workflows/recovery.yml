@@ -26,6 +26,9 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Audit application dependencies
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Typecheck
         run: npm run typecheck
 
@@ -372,23 +375,6 @@ jobs:
 
       - name: Exercise search, video, FAQ and local visit requests
         run: node scripts/verify-immersive.mjs
-
-      - name: Review low-resolution public homepage previews
-        if: always() && github.head_ref == 'feature/ohana-cinematic-experience'
-        shell: bash
-        run: |
-          node <<'NODE'
-          const sharp = require("sharp");
-          const fs = require("node:fs");
-          (async () => {
-            const dir = "artifacts/screenshots/immersive/";
-            if (!fs.existsSync(dir)) return;
-            for (const n of fs.readdirSync(dir).filter(n => /^(avant|apres|filtres|film|erreur-film)-(375|1280)\.png$/.test(n))) {
-              const jpg = await sharp(dir+n).resize({ width: 900, withoutEnlargement: true }).jpeg({quality:72}).toBuffer();
-              for (const part of jpg.toString("base64").match(/.{1,3600}/g)) console.log("PREVIEW", n, part);
-            }
-          })();
-          NODE
 
       - name: Upload responsive screenshots
         if: always()

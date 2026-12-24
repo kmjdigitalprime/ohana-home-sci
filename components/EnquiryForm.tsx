@@ -53,7 +53,7 @@ export function EnquiryForm({ landSlug, requestDefault, choices }: Props) {
   }
 
   return (
-    <form className="form enquiry-form" onSubmit={submit} aria-busy={state === "loading"}>
+    <form className="form enquiry-form" method="post" onSubmit={submit} aria-busy={state === "loading"}>
       <div className="row">
         <div className="field">
           <label htmlFor="enquiry-name">Votre nom *</label>

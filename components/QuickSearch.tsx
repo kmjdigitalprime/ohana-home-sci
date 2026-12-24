@@ -71,10 +71,19 @@ export function QuickSearch({ listings }: { listings: Listing[] }) {
       </form>
       {active && <div className="qs-recap">
         <span>{[fields.region, fields.max && Number(fields.max).toLocaleString("fr-FR") + " FCFA/m² max.", fields.access && "Route à " + fields.access + " m max.", fields.surface && fields.surface + " m² souhaités"].filter(Boolean).join(" · ")}</span>
-        <button type="button" onClick={() => setFields(blank)}>Réinitialiser</button>
+        <div className="qs-links">
+          <a href={whatsappMessage(searchMessage(fields))}>Discuter de ma recherche</a>
+          <button type="button" onClick={() => setFields(blank)}>Réinitialiser</button>
+        </div>
       </div>}
       {open && <dialog ref={dialog} className="cin-dialog qs-sheet" aria-labelledby="qs-title"
-        onCancel={() => setOpen(false)} onClick={e => { if (e.target === e.currentTarget) setOpen(false); }}>
+        onKeyDownCapture={event => {
+            if (event.key === "Escape" && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              setOpen(false);
+            }
+          }}
+          onCancel={() => setOpen(false)} onClick={e => { if (e.target === e.currentTarget) setOpen(false); }}>
         <form action="/terrains">
           <div><h2 id="qs-title">Affiner la recherche</h2>
             <button type="button" aria-label="Fermer les filtres" onClick={() => setOpen(false)}><X /></button>

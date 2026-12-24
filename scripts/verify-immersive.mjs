@@ -48,6 +48,13 @@ try {
       assert.equal(await page.locator("#simulateur option[value='pk27-village-tonde-nkam']").count(), 0);
       assert.equal(await page.locator(".cin-faq details").count(), 9);
       if (width === 375 || width === 1280) await capture(page, "apres-" + width);
+      if (width === 375 || width === 1280) {
+        await page.evaluate(() => window.scrollTo({ top: 380, behavior: "instant" }));
+        await page.locator(".site-header.is-scrolled").waitFor();
+        await page.waitForFunction(() => document.querySelector(".site-header .brand-logo__image")?.currentSrc.includes("ohana-home-logo-white-orange.svg"));
+        await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+        await page.locator(".site-header.is-scrolled").waitFor({ state: "detached" });
+      }
       const trigger = search.locator(".qs-filter");
       await trigger.click();
       const sheet = page.locator(".qs-sheet[open]");
@@ -95,9 +102,20 @@ try {
   }
   const saver = await open(375);
   await saver.addInitScript(() => Object.defineProperty(navigator, "connection", { value: { saveData: true, effectiveType: "2g" } }));
+  const requests = [];
+  saver.on("request", req => { if (/\.(mp4|webm)$/.test(req.url())) requests.push(req.url()); });
   await saver.goto("/", { waitUntil: "networkidle" });
+  assert.deepEqual(requests, []);
   assert.equal(await saver.locator(".cin-backdrop video").getAttribute("src"), null);
   await saver.close();
+
+  // A slow connection without a data-saving preference must also keep the poster.
+  const slow = await open(375);
+  await slow.addInitScript(() => Object.defineProperty(navigator, "connection", { value: { saveData: false, effectiveType: "3g" } }));
+  await slow.goto("/", { waitUntil: "networkidle" });
+  assert.equal(await slow.locator(".cin-backdrop video").getAttribute("src"), null);
+  assert.ok(await slow.locator(".cin-backdrop img").first().evaluate(img => img.naturalWidth > 0));
+  await slow.close();
 
   for (const width of [375,1280]) {
     const page = await open(width);

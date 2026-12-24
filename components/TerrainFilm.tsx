@@ -40,7 +40,7 @@ export function FilmButton({ variant }: { variant: "hero" | "poster" }) {
         onClick={() => { setUnavailable(false); setOpen(true); }}>
         {variant === "poster" && <Image src="/images/ohana-video-thumbnail.webp" alt="" fill sizes="(max-width: 800px) 94vw, 55vw" />}
         <span className="film-play"><Play size={21} fill="currentColor" aria-hidden="true" /></span>
-        <span className="film-caption">{variant === "poster" ? "Lire le film · 15 s" : "Découvrir OHANA HOME en vidéo"}</span>
+        <span className="film-caption">{variant === "poster" ? "Lire le film · 14,5 s" : "Découvrir OHANA HOME en vidéo"}</span>
       </button>
       {open && <dialog className="film-modal" ref={dialog} aria-label="Missolé PK33 en vidéo"
         onCancel={() => setOpen(false)} onClick={e => { if (e.target === e.currentTarget) setOpen(false); }}>

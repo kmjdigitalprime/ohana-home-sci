@@ -13,13 +13,13 @@
     linear-gradient(0deg,rgba(5,20,12,.86),transparent 54%,rgba(5,20,12,.28))
 }
 .cin-content {
-  min-height:clamp(620px,81svh,900px); padding-block:clamp(126px,16svh,200px) 96px;
-  display:grid; grid-template-columns:minmax(0, 2.4fr) minmax(204px, 1fr); align-items:center; gap:clamp(18px,3.4vh,38px)
+  min-height:clamp(620px,81svh,900px); padding-block:clamp(120px,14svh,175px) 92px;
+  display:grid; grid-template-columns:minmax(0, 2.4fr) minmax(204px, 1fr); align-items:center; gap:clamp(18px,2.7vh,32px)
 }
 .cin-kicker,.cin-rail>span { font-size:12px; letter-spacing:.13em; font-weight:600; text-transform:uppercase }
 .cin-kicker { display:flex; align-items:center; gap:12px; color:#ffe1ca }
 .cin-kicker::before { content:""; width:32px; height:1px; background:var(--warm) }
-.cin-copy h1 { max-width:16ch; margin-block:20px; color:white; font-size:clamp(54px,5.6vw,88px); letter-spacing:-.04em; line-height:1.01 }
+.cin-copy h1 { max-width:21ch; margin-block:18px; color:white; font-size:clamp(54px,5.25vw,79px); letter-spacing:-.04em; line-height:1.01 }
 .cin-copy em { color:var(--warm); font-weight:400; white-space:nowrap }
 .cin-copy p { font-size:clamp(17px,1.3vw,21px); line-height:1.55; margin:0; max-width:53ch; text-wrap:pretty }
 .cin-actions,.cin-rail,.cin-controls,.cin-link,.cin-button,.cin-ghost,.qs-filter,.qs-links,.qs-recap {
@@ -113,9 +113,12 @@
 }
 @media(max-width:490px) {
   .cin-rail { justify-content:space-between; flex-wrap:nowrap }
-  .cin-rail>span { max-width:10ch; line-height:1.35; letter-spacing:0; font-size:10px; text-transform:none }
+  .cin-rail>span { max-width:74px; line-height:1.35; letter-spacing:0; font-size:10px; text-transform:none }
   .cin-rail .cin-pause { width:44px }
   .cin-actions { gap:2px 10px }
+  .cin-actions a { font-size:13px }
+  .cin-actions a:first-child { padding-inline:10px }
+  .cin-actions .cin-ghost svg { display:none }
 }
 @media(max-width:369px) {
   .cin-actions a { font-size:13px; padding-inline:8px }
@@ -253,3 +256,12 @@
 }
 .cin-home .cin-visit .field :is(input,select,textarea) { max-width:100% }
 .cin-hero .cin-controls button { flex:none }
+.cin-home .cin-visit .form-note { font-size:14px }
+.cin-home .cin-visit .enquiry-form .success { color:#174a30 }
+@media(max-width:400px) {
+  .cin-budget #simulateur a svg:last-child { display:none }
+}
+@media (scripting:none) {
+  .cin-home :is(.film-trigger,.cin-controls,.qs-filter,.cin-visit .enquiry-form) { display:none }
+  .cin-home .qs-form .cin-button { grid-column:1/-1 }
+}

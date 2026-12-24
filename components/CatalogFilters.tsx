@@ -112,6 +112,12 @@ export function CatalogFilters({ values, resultCount, view }: CatalogFiltersProp
           className="filter-sheet"
           ref={panelRef}
           aria-labelledby="filter-sheet-title"
+          onKeyDownCapture={event => {
+            if (event.key === "Escape" && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              setOpen(false);
+            }
+          }}
           onCancel={() => setOpen(false)}
           onClick={(event) => { if (event.target === event.currentTarget) setOpen(false); }}
         >

@@ -41,12 +41,12 @@ export function HeroCarousel() {
     const player = video.current;
     if (!player || failed) return;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    const connection = (navigator as Navigator & { connection?: EventTarget & { saveData?: boolean; effectiveType?: string } }).connection;
     let visible = !("IntersectionObserver" in window);
     const update = () => {
-      const blocked = motion.matches || connection?.saveData || ["slow-2g", "2g"].includes(connection?.effectiveType ?? "");
+      const blocked = motion.matches || connection?.saveData || ["slow-2g", "2g", "3g"].includes(connection?.effectiveType ?? "");
       if (!visible || document.hidden || active !== 0 || intent === "pause" ||
-          (intent === "auto" && blocked) || document.querySelector("dialog[open]")) {
+          (intent === "auto" && blocked) || document.querySelector("dialog[open], #mobile-navigation")) {
         player.pause();
         return;
       }
@@ -62,14 +62,16 @@ export function HeroCarousel() {
     else update();
     const dialogs = new MutationObserver(records => {
       if (records.some(record => record.target instanceof HTMLDialogElement ||
-        Array.from(record.removedNodes).some(node => node instanceof HTMLDialogElement))) update();
+        [...record.removedNodes, ...record.addedNodes].some(node => node instanceof HTMLDialogElement || (node instanceof HTMLElement && node.id === "mobile-navigation")))) update();
     });
     dialogs.observe(document.body, { attributes: true, attributeFilter: ["open"], childList: true, subtree: true });
+    connection?.addEventListener?.("change", update);
     motion.addEventListener("change", update);
     document.addEventListener("visibilitychange", update);
     return () => {
       io?.disconnect();
       dialogs.disconnect();
+      connection?.removeEventListener?.("change", update);
       motion.removeEventListener("change", update);
       document.removeEventListener("visibilitychange", update);
       player.pause();
@@ -113,7 +115,7 @@ export function HeroCarousel() {
         </div>
         <FilmButton variant="hero" />
         <div className="cin-rail">
-          <span aria-live="polite">{active === 0 && !failed ? "Missolé PK33 · Littoral" : "Paysage illustratif · " + (active + 1) + " / 5"}</span>
+          <span aria-live="polite">{active === 0 && !failed ? "Missolé PK33 · Littoral" : "Paysage illustratif · " + (active + 1) + " / 5"}</span>
           <div className="cin-controls">
             {!failed && active === 0 && <button type="button" className="cin-pause"
               aria-label={playing ? "Suspendre la vidéo" : "Lire la vidéo de fond"}
