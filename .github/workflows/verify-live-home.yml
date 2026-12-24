@@ -1,0 +1,143 @@
+name: Validation publique OHANA HOME SCI
+on:
+  push:
+    branches: [qa/production-b3ad4da]
+permissions: {}
+jobs:
+  public:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Browser
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Read-only checks on ohanahomesci.com
+        run: |
+          node <<'NODE'
+          const { chromium } = require("playwright");
+          const fs = require("node:fs");
+          const assert = require("node:assert/strict");
+          const baseURL = "https://ohanahomesci.com";
+          const sleep = n => new Promise(resolve => setTimeout(resolve,n));
+          const issues = [];
+          async function get(path) {
+            const response = await fetch(baseURL + path, {signal:AbortSignal.timeout(18000)});
+            const buf = Buffer.from(await response.arrayBuffer());
+            console.log("GET",path,response.status,response.headers.get("content-type"),buf.length);
+            assert.equal(response.status,200);
+            return buf;
+          }
+          async function capture(page,name) {
+            const jpg=await page.screenshot({path:"captures/"+name+".jpg",type:"jpeg",quality:84,animations:"disabled"});
+            if (name.startsWith("accueil")) for(const part of jpg.toString("base64").match(/.{1,3600}/g)) console.log("PREVIEW",name+".png",part);
+          }
+          async function check(browser, width) {
+            const page = await browser.newPage({baseURL,viewport:{width,height:width<700?812:900},hasTouch:width<700,reducedMotion:"reduce"});
+            page.setDefaultTimeout(15000);
+            page.on("pageerror",e=>issues.push([width,e.message.slice(0,180)]));
+            page.on("response",r=>{if (r.url().startsWith(baseURL) && r.status()>=400) issues.push([width,r.status(),new URL(r.url()).pathname])});
+            try {
+              const res=await page.goto("/",{waitUntil:"load",timeout:40000});
+              assert.equal(res.status(),200);
+              await page.locator("#recherche-rapide .qs-form").waitFor();
+              const h1=await page.locator("h1").first().innerText();
+              console.log("Homepage",width,h1.replace(/\s+/g," "));
+              assert.match(h1,/Votre avenir commence par un terrain/i);
+              await page.waitForFunction(()=>document.querySelector(".cin-backdrop img")?.naturalWidth>0);
+              await page.evaluate(()=>document.fonts.ready.then(()=>true));
+              const metrics=await page.evaluate(()=>({width:document.documentElement.scrollWidth,fieldBottom:document.querySelector(".qs-location input").getBoundingClientRect().bottom,logo:document.querySelector(".site-header img")?.currentSrc,faq:document.querySelectorAll(".cin-faq details").length}));
+              console.log("Measures",JSON.stringify(metrics));
+              assert.ok(metrics.width<=width+1 && metrics.fieldBottom<=page.viewportSize().height);
+              assert.equal(metrics.faq,9);
+              assert.ok(await page.locator(".footer").count());
+              await capture(page,"accueil-"+width);
+              if (![375,1280].includes(width)) return;
+              assert.equal(await page.locator(".cin-backdrop video").getAttribute("src"),null);
+              if(width===375) {
+                await page.locator(".menu-btn").click();
+                await page.locator("#mobile-navigation").waitFor();
+                await page.keyboard.press("Escape");
+                await page.locator("#mobile-navigation").waitFor({state:"hidden"});
+              }
+              await page.locator(".qs-filter").click();
+              const sheet=page.locator(".qs-sheet[open]");
+              await sheet.locator("select[name=access]").selectOption("500");
+              await sheet.locator("input[name=surface]").fill("450");
+              await sheet.locator("input[name=q]").fill("Douala");
+              await sheet.getByText("Voir 2 terrains",{exact:true}).waitFor();
+              const wa=new URL(await sheet.locator("a").getAttribute("href"));
+              assert.equal(wa.hostname,"wa.me");
+              assert.match(wa.searchParams.get("text"),/Douala[\s\S]*450 m²/);
+              await capture(page,"filtres-"+width);
+              await page.keyboard.press("Escape");
+              await sheet.waitFor({state:"hidden"});
+              await page.locator(".cin-faq summary").first().press("Enter");
+              await page.locator(".cin-faq details[open] p").waitFor();
+              const form=page.locator("#visite form");
+              assert.equal(await form.evaluate(f=>f.checkValidity()),false);
+              await form.locator("select").selectOption("missole-pk33");
+              assert.match(new URL(await form.locator(".visit-chat").getAttribute("href")).searchParams.get("text"),/Missolé PK33/);
+              await page.evaluate(()=>scrollTo({top:0,behavior:"instant"}));
+              await page.emulateMedia({reducedMotion:"no-preference"});
+              await page.waitForFunction(()=>document.querySelector(".cin-backdrop video")?.currentTime>0);
+              const hero=await page.locator(".cin-backdrop video").evaluate(v=>[v.duration,v.videoWidth,v.muted,v.loop]);
+              console.log("Background",width,hero);
+              assert.deepEqual(hero,[12,768,true,true]);
+              await page.locator(".cin-pause").click();
+              await page.waitForFunction(()=>document.querySelector(".cin-backdrop video").paused);
+              await page.locator(".film-hero").click();
+              await page.waitForFunction(()=>document.querySelector(".film-modal video")?.currentTime>0 && document.querySelector(".film-modal track")?.readyState===2);
+              await capture(page,"film-"+width);
+              await page.keyboard.press("Escape");
+              await page.waitForFunction(()=>document.activeElement?.classList.contains("film-hero"));
+              await page.locator(".qs-form input[name=q]").fill("Tonde");
+              await page.locator(".qs-form button[type=submit]").click();
+              await page.waitForURL(/terrains\?q=Tonde/);
+              await page.locator(".land-card h3").first().waitFor();
+              assert.equal(await page.locator(".land-card").count(),1);
+              assert.match(await page.locator(".land-card h3").innerText(),/PK27/);
+              await page.goto("/terrains/missole-pk33",{waitUntil:"load"});
+              await page.locator(".film-on-site .film-poster").waitFor();
+              console.log("PASS public search, FAQ, video, accessibility, contact",width);
+            } finally {await page.close()}
+          }
+          (async()=>{
+            fs.mkdirSync("captures",{recursive:true});
+            let deployed=false;
+            for(let i=0;i<12;i++) {
+              try {
+                const html=(await get("/")).toString("utf8");
+                if(html.includes("cin-hero") && html.includes("qs-form") && html.includes("ohana-hero-poster.webp")){ deployed=true;break; }
+                console.log("Previous version",i+1);
+              } catch(err){console.log(err.message)}
+              await sleep(15000);
+            }
+            assert.ok(deployed,"New homepage not confirmed");
+            const assets=["/videos/ohana-hero.mp4","/videos/ohana-hero.webm","/videos/ohana-missole-pk33.mp4","/images/ohana-hero-poster.webp","/images/ohana-video-thumbnail.webp","/videos/ohana-missole-pk33-fr.vtt"];
+            for (const path of assets) {
+              const buf=await get(path);
+              if(path.endsWith(".vtt")) assert.match(buf.toString(),/^WEBVTT/);
+              else assert.ok(buf.length>40000);
+            }
+            const browser=await chromium.launch();
+            try {
+              for (const width of [375,1280,320,360,390,430,768,1024,1440,1920]){
+                try {await check(browser,width)}
+                catch(e){issues.push([width,e.message.slice(0,320),e.stack?.match(/at check [^\n]+/)?.[0]])}
+              }
+            } finally {await browser.close()}
+            assert.deepEqual(issues,[]);
+            console.log("PASS public cinematic experience");
+          })().catch(err=>{console.error(err);process.exitCode=1;});
+          
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ohana-captures-production
+          path: captures
+          if-no-files-found: warn
