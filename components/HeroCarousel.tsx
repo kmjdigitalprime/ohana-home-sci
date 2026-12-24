@@ -1,20 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import {
-  ArrowDown,
-  ArrowLeft,
-  ArrowRight,
-  Globe2,
-  MapPin,
-  MessageCircle,
-  Route,
-  Ruler,
-  Search,
-} from "lucide-react";
-import { whatsapp } from "@/lib/contact";
+import { ArrowDown, ArrowLeft, ArrowRight, Pause, Play } from "lucide-react";
+import { FilmButton } from "./TerrainFilm";
 
 const slides = [
   {
@@ -40,184 +29,111 @@ const slides = [
 ];
 
 export function HeroCarousel() {
-  const [{ active, last }, setSlide] = useState({ active: 0, last: 0 });
-  const [paused, setPaused] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(false);
-  const touchStart = useRef<number | null>(null);
+  const [active, select] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [intent, setIntent] = useState<"auto" | "play" | "pause">("auto");
+  const video = useRef<HTMLVideoElement>(null);
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const [mp4Only, fallback] = useState(false);
 
   useEffect(() => {
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setReducedMotion(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
+    const player = video.current;
+    if (!player || failed) return;
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    let visible = !("IntersectionObserver" in window);
+    const update = () => {
+      const blocked = motion.matches || connection?.saveData || ["slow-2g", "2g"].includes(connection?.effectiveType ?? "");
+      if (!visible || document.hidden || active !== 0 || intent === "pause" ||
+          (intent === "auto" && blocked) || document.querySelector("dialog[open]")) {
+        player.pause();
+        return;
+      }
+      if (!player.getAttribute("src")) {
+        player.src = !mp4Only && player.canPlayType('video/webm; codecs="vp9"') ? "/videos/ohana-hero.webm" : "/videos/ohana-hero.mp4";
+      }
+      if (player.paused) player.play().catch(() => setPlaying(false));
+    };
+    const io = "IntersectionObserver" in window
+      ? new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; update(); })
+      : null;
+    if (io) io.observe(player);
+    else update();
+    const dialogs = new MutationObserver(records => {
+      if (records.some(record => record.target instanceof HTMLDialogElement ||
+        Array.from(record.removedNodes).some(node => node instanceof HTMLDialogElement))) update();
+    });
+    dialogs.observe(document.body, { attributes: true, attributeFilter: ["open"], childList: true, subtree: true });
+    motion.addEventListener("change", update);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      io?.disconnect();
+      dialogs.disconnect();
+      motion.removeEventListener("change", update);
+      document.removeEventListener("visibilitychange", update);
+      player.pause();
+    };
+  }, [active, intent, failed, mp4Only]);
 
-  useEffect(() => {
-    if (paused || reducedMotion) return;
-
-    const timer = window.setInterval(
-      () => setSlide(({ active }) => ({ active: (active + 1) % slides.length, last: active })),
-      7000,
-    );
-    return () => window.clearInterval(timer);
-  }, [paused, reducedMotion]);
-
-  const select = (index: number) => setSlide({ active: index, last: active });
-  const previous = () => select((active - 1 + slides.length) % slides.length);
-  const next = () => select((active + 1) % slides.length);
+  const move = (delta: number) => select((active + delta + slides.length) % slides.length);
 
   return (
-    <section
-      className="home-hero home-hero--carousel"
-      aria-roledescription="carrousel"
-      aria-label="Découvrir les terrains OHANA HOME SCI"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocusCapture={() => setPaused(true)}
-      onBlurCapture={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false);
-      }}
-      onTouchStart={(event) => {
-        touchStart.current = event.touches[0]?.clientX ?? null;
-        setPaused(true);
-      }}
-      onTouchEnd={(event) => {
-        const start = touchStart.current;
-        const end = event.changedTouches[0]?.clientX;
-        if (start !== null && end !== undefined && Math.abs(start - end) > 48) {
-          if (start > end) next();
-          else previous();
+    <section className="cin-hero" aria-roledescription="carrousel" aria-label="Découvrir les terrains OHANA HOME SCI"
+      onTouchStart={event => { const point = event.touches[0]; start.current = event.touches.length === 1 ? { x: point.clientX, y: point.clientY } : null; }}
+      onTouchEnd={event => {
+        const end = event.changedTouches[0];
+        if (start.current && end) {
+          const dx = start.current.x - end.clientX;
+          if (Math.abs(dx) > Math.max(50, Math.abs(start.current.y - end.clientY))) move(dx > 0 ? 1 : -1);
         }
-        touchStart.current = null;
-      }}
-    >
-      <div className="hero-carousel" aria-live="off">
-        {slides.map((slide, index) => (
-          <div
-            className={`hero-carousel__slide${index === active ? " is-active" : ""}`}
-            aria-hidden={index !== active}
-            key={slide.src}
-          >
-            {(index === active || index === last) && <Image
-              src={slide.src}
-              alt={index === active ? slide.alt : ""}
-              fill
-              sizes="100vw"
-              preload={index === 0}
-            />}
-          </div>
-        ))}
+        start.current = null;
+      }}>
+      <div className="cin-backdrop" aria-hidden="true">
+        <Image src="/images/ohana-hero-poster.webp" alt="" fill preload sizes="100vw" />
+        {!failed && <video key={String(mp4Only)} ref={video} muted loop playsInline preload="none" tabIndex={-1}
+          onPlaying={() => setPlaying(true)} onPause={() => setPlaying(false)}
+          onError={event => {
+            const player = event.currentTarget;
+            if (player.src.endsWith(".webm")) {
+              fallback(true);
+            } else setFailed(true);
+          }} />}
+        {(active !== 0 || failed) && <Image key={active} src={slides[active].src} alt="" fill sizes="100vw" loading="eager" />}
       </div>
-      <div className="home-hero__shade" aria-hidden="true" />
-      <div className="home-hero__lines" aria-hidden="true" />
-
-      <div className="container home-hero__inner">
-        <div className="home-hero__copy">
-          <div className="hero-kicker">
-            <MapPin size={15} aria-hidden="true" />
-            Cameroun · Littoral &amp; Centre
+      <div className="cin-content container">
+        <div className="cin-copy">
+          <div className="cin-kicker">Immobilier foncier au Cameroun</div>
+          <h1>Votre avenir commence par <em>un terrain.</em></h1>
+          <p>Découvrez nos terrains et préparez votre acquisition avec notre équipe, au Cameroun comme depuis l’étranger.</p>
+          <div className="cin-actions">
+            <a href="#visite" className="cin-button">Planifier une visite <ArrowRight size={17} /></a>
+            <a href="#recherche-rapide" className="cin-ghost">Explorer les terrains <ArrowDown size={16} /></a>
           </div>
-          <h1>
-            Votre projet commence par <em>un terrain.</em>
-          </h1>
-          <p>
-            Découvrez des terrains au Cameroun et bénéficiez d’un accompagnement
-            clair, sur place comme à distance.
-          </p>
-          <div className="actions hero-actions">
-            <Link className="btn btn-large" href="/terrains">
-              Voir les terrains
-              <ArrowRight size={18} aria-hidden="true" />
-            </Link>
-            <a className="btn btn-large outline" href={whatsapp()}>
-              <MessageCircle size={18} aria-hidden="true" />
-              Parler à un conseiller
-            </a>
-          </div>
-
-          <form className="mobile-hero-search" action="/terrains">
-            <label htmlFor="mobile-hero-query">Où cherchez-vous un terrain&nbsp;?</label>
-            <div className="mobile-hero-search__field">
-              <Search size={20} aria-hidden="true" />
-              <input
-                id="mobile-hero-query"
-                name="q"
-                type="search"
-                inputMode="search"
-                placeholder="Ville, zone ou terrain"
-                autoComplete="off"
-              />
-              <button type="submit" aria-label="Lancer la recherche">
-                <ArrowRight aria-hidden="true" />
-              </button>
-            </div>
-            <div className="mobile-hero-search__suggestions" aria-label="Recherches suggérées">
-              <Link href="/terrains?region=Littoral">Littoral</Link>
-              <Link href="/terrains?region=Centre">Centre</Link>
-              <Link href="/terrains?q=Yaoundé">Yaoundé</Link>
-              <Link href="/terrains?q=Douala">Douala</Link>
-            </div>
-          </form>
         </div>
-
-        <aside className="hero-commitments" aria-label="Les repères OHANA HOME SCI">
-          <div className="hero-commitments__heading">
-            <span>Les repères OHANA</span>
-            <small>Pour décider avec plus de clarté</small>
+        <FilmButton variant="hero" />
+        <div className="cin-rail">
+          <span aria-live="polite">{active === 0 && !failed ? "Missolé PK33 · Littoral" : "Paysage illustratif · " + (active + 1) + " / 5"}</span>
+          <div className="cin-controls">
+            {!failed && active === 0 && <button type="button" className="cin-pause"
+              aria-label={playing ? "Suspendre la vidéo" : "Lire la vidéo de fond"}
+              onClick={() => {
+                if (playing) { video.current?.pause(); setIntent("pause"); }
+                else if (intent === "play") video.current?.play().catch(() => setPlaying(false));
+                else setIntent("play");
+              }}>{playing ? <Pause /> : <Play />}</button>}
+            <button type="button" className="cin-arrow" onClick={() => move(-1)} aria-label="Image précédente"><ArrowLeft /></button>
+            <div className="hero-carousel__dots">
+              {slides.map((slide, i) => (
+                <button key={slide.src} type="button" onClick={() => select(i)}
+                  aria-label={i === 0 && !failed ? "Missolé PK33" : slide.alt}
+                  aria-current={i === active ? "true" : undefined} className={i === active ? "is-active" : undefined} />
+              ))}
+            </div>
+            <button type="button" className="cin-arrow" onClick={() => move(1)} aria-label="Image suivante"><ArrowRight /></button>
           </div>
-          <div className="hero-commitments__item">
-            <Ruler aria-hidden="true" />
-            <span>
-              <strong>Prix au m² explicite</strong>
-              <small>Une unité lisible en FCFA/m²</small>
-            </span>
-          </div>
-          <div className="hero-commitments__item">
-            <Route aria-hidden="true" />
-            <span>
-              <strong>Accès renseigné</strong>
-              <small>Selon les informations disponibles</small>
-            </span>
-          </div>
-          <div className="hero-commitments__item">
-            <Globe2 aria-hidden="true" />
-            <span>
-              <strong>Accompagnement à distance</strong>
-              <small>Pour les acheteurs de la diaspora</small>
-            </span>
-          </div>
-        </aside>
-      </div>
-
-      <div className="hero-carousel__controls" aria-label="Contrôles de la bannière">
-        <button type="button" onClick={previous} aria-label="Image précédente">
-          <ArrowLeft aria-hidden="true" />
-        </button>
-        <div className="hero-carousel__dots" aria-label="Choisir une image">
-          {slides.map((slide, index) => (
-            <button
-              type="button"
-              className={index === active ? "is-active" : undefined}
-              aria-label={`Afficher l’image ${index + 1} sur ${slides.length}`}
-              aria-current={index === active ? "true" : undefined}
-              onClick={() => select(index)}
-              key={slide.src}
-            />
-          ))}
         </div>
-        <button type="button" onClick={next} aria-label="Image suivante">
-          <ArrowRight aria-hidden="true" />
-        </button>
       </div>
-
-      <p className="sr-only" aria-live="polite">
-        Image {active + 1} sur {slides.length}
-      </p>
-      <a className="hero-scroll" href="#recherche-rapide">
-        <span>Poursuivre l’exploration</span>
-        <ArrowDown size={17} aria-hidden="true" />
-      </a>
     </section>
   );
 }

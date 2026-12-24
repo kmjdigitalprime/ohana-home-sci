@@ -1,70 +1,46 @@
 import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowRight,
-  CalendarCheck,
-  FileCheck2,
-  Globe2,
-  Map,
-  MessageCircle,
-  Search,
-  SlidersHorizontal,
-} from "lucide-react";
+import { ArrowRight, CalendarCheck, Compass, FileCheck2, MessageCircle, Wallet } from "lucide-react";
 import { HeroCarousel } from "@/components/HeroCarousel";
+import { QuickSearch } from "@/components/QuickSearch";
 import { LandCard } from "@/components/LandCard";
 import { MotionObserver } from "@/components/MotionObserver";
-import { lands, whatsapp } from "@/lib/data";
+import { TerrainFilm } from "@/components/TerrainFilm";
+import { TerrainBudgetSimulator } from "@/components/TerrainBudgetSimulator";
+import { EnquiryForm } from "@/components/EnquiryForm";
+import { lands } from "@/lib/data";
+import { publicListing } from "@/lib/land-search";
+import { whatsappMessage } from "@/lib/contact";
+import "./immersive.css";
+
+const steps = [
+  { title: "Choisissez votre terrain", icon: Compass, text: "Comparez les localités, les prix au m² et les indications d’accès.", action: "Rechercher un terrain", href: "#recherche-rapide" },
+  { title: "Préparez votre budget", icon: Wallet, text: "Calculez une première estimation à partir du prix indicatif et de la surface souhaitée.", action: "Simuler mon budget", href: "#budget" },
+  { title: "Découvrez le site", icon: CalendarCheck, text: "Observez les voies et les alentours. Proposez un créneau pour découvrir les lieux.", action: "Planifier une visite", href: "#visite" },
+  { title: "Préparez votre acquisition", icon: FileCheck2, text: "Faites le point avec un conseiller sur les pièces disponibles et les démarches à prévoir.", action: "Parler à un conseiller", href: whatsappMessage("Bonjour OHANA HOME SCI, quelles pièces et quelles démarches dois-je prévoir pour préparer mon acquisition ?") },
+];
+
+const questions = [
+  ["Comment acheter un terrain avec OHANA HOME SCI ?", "Choisissez une référence dans le catalogue, puis demandez les informations à jour à l’agence. Une visite et un échange sur les documents et les frais vous aideront à décider."],
+  ["Comment vérifier les documents fonciers ?", "Indiquez la référence du terrain et demandez les pièces disponibles. Faites vérifier leur authenticité et leur correspondance avec la parcelle auprès des services compétents avant de vous engager."],
+  ["Comment connaître les conditions d’accès ?", "Chaque fiche reprend les indications communiquées. Demandez à votre conseiller de préciser le point de départ, la distance et l’état de la voie avant votre visite."],
+  ["Puis-je payer en plusieurs tranches ?", "Les modalités dépendent du terrain. Demandez à l’agence si un échéancier est proposé et faites-vous préciser les montants et les dates par écrit."],
+  ["Puis-je préparer mon achat depuis l’étranger ?", "Oui. Précisez votre fuseau horaire et le terrain souhaité. L’équipe pourra vous présenter les informations disponibles et les étapes qui nécessitent une présence sur place."],
+  ["Comment organiser une visite ?", "Utilisez le formulaire ci-dessous pour proposer un créneau. Attendez la réponse de l’agence pour connaître le rendez-vous, le lieu de départ et les éventuelles conditions de visite."],
+  ["Comment connaître le coût total de mon acquisition ?", "Le simulateur utilise le prix indicatif au m², hors frais. Demandez un décompte écrit pour la surface retenue, avec le prix de la parcelle et les éventuels frais complémentaires."],
+  ["Puis-je obtenir des photos ou des vidéos supplémentaires ?", "Envoyez la référence de la fiche et précisez ce que vous souhaitez voir, par exemple la voie d’accès. L’agence vous indiquera les médias qu’elle peut partager."],
+  ["Comment vérifier la disponibilité d’une parcelle ?", "Communiquez le nom du terrain et la superficie souhaitée à un conseiller. Il vérifiera les options du moment avant votre déplacement."],
+];
 
 export default function Home() {
+  const pk27 = lands.find(land => land.slug === "pk27-village-tonde-nkam" && land.mediaPublicationAllowed);
   const featuredLands = lands.filter((land) => land.featured).slice(0, 3);
 
   return (
-    <>
+    <div className="cin-home">
       <MotionObserver />
       <HeroCarousel />
-
-      <section
-        className="quick-search"
-        id="recherche-rapide"
-        aria-labelledby="quick-search-title"
-      >
-        <form className="search-panel container" action="/terrains">
-          <div className="search-panel__heading">
-            <span className="search-panel__icon">
-              <SlidersHorizontal size={21} aria-hidden="true" />
-            </span>
-            <div>
-              <span className="eyebrow">Recherche rapide</span>
-              <h2 id="quick-search-title">Trouvez votre point de départ.</h2>
-            </div>
-          </div>
-          <div className="field">
-            <label htmlFor="home-zone">Zone</label>
-            <input id="home-zone" name="q" placeholder="Missolé, Yaoundé…" />
-          </div>
-          <div className="field">
-            <label htmlFor="home-region">Région</label>
-            <select id="home-region" name="region" defaultValue="">
-              <option value="">Toutes les régions</option>
-              <option>Littoral</option>
-              <option>Centre</option>
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="home-budget">Prix maximal au m²</label>
-            <select id="home-budget" name="max" defaultValue="">
-              <option value="">Tous les prix</option>
-              <option value="5000">Jusqu’à 5 000 FCFA/m²</option>
-              <option value="10000">Jusqu’à 10 000 FCFA/m²</option>
-              <option value="15000">Jusqu’à 15 000 FCFA/m²</option>
-            </select>
-          </div>
-          <button className="btn search-panel__button" type="submit">
-            <Search size={18} aria-hidden="true" />
-            Rechercher
-          </button>
-        </form>
-      </section>
+      <QuickSearch listings={lands.map(publicListing)} />
 
       <section
         className="section featured-section"
@@ -74,8 +50,8 @@ export default function Home() {
         <div className="container">
           <div className="intro">
             <div>
-              <div className="eyebrow">La sélection OHANA</div>
-              <h2 id="featured-title">Des terrains à découvrir en priorité.</h2>
+              <div className="eyebrow">Nos terrains</div>
+              <h2 id="featured-title">Découvrez votre prochaine destination.</h2>
             </div>
             <p>
               Prix indicatifs. Disponibilité et informations foncières doivent être
@@ -89,335 +65,108 @@ export default function Home() {
           </div>
           <div className="section-link">
             <Link className="text-link" href="/terrains">
-              Voir les {lands.length} références
+              Voir tous les terrains
               <ArrowRight size={18} aria-hidden="true" />
             </Link>
           </div>
         </div>
       </section>
 
-      <section
-        className="section terrain-proof"
-        aria-labelledby="terrain-proof-title"
-        data-reveal
-      >
+      <section className="journey cin-block" aria-labelledby="journey-title">
         <div className="container">
-          <div className="intro terrain-proof__intro">
-            <div>
-              <div className="eyebrow">Le territoire en images</div>
-              <h2 id="terrain-proof-title">Du sol au ciel, comprendre l’environnement.</h2>
-            </div>
-            <div className="terrain-proof__note">
-              <p>
-                Les vues aériennes et les accès donnent une lecture plus concrète des
-                paysages dans lesquels s’inscrivent les projets fonciers.
-              </p>
-              <Link className="text-link" href="/terrains">
-                Explorer le catalogue
-                <ArrowRight size={18} aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
-
-          <div className="terrain-gallery terrain-gallery--extended">
-            <figure className="terrain-gallery__item terrain-gallery__item--lead">
-              <Image
-                src="/ohana-terrain-reel-acces.jpg"
-                alt="Voie en terre aménagée au milieu d’une végétation tropicale"
-                fill
-                sizes="(max-width: 800px) 100vw, 58vw"
-              />
-              <figcaption>
-                <span>Voies d’accès</span>
-                <small>Lire le terrain depuis le sol</small>
-              </figcaption>
-            </figure>
-            <figure className="terrain-gallery__item">
-              <Image
-                src="/ohana-terrain-parcelles-01.webp"
-                alt="Vue aérienne de parcelles et de chemins dans un environnement verdoyant"
-                fill
-                sizes="(max-width: 800px) 100vw, 42vw"
-              />
-              <figcaption>
-                <span>Parcelles vues du ciel</span>
-                <small>Comprendre l’organisation des accès</small>
-              </figcaption>
-            </figure>
-            <figure className="terrain-gallery__item">
-              <Image
-                src="/ohana-terrain-parcelles-03.webp"
-                alt="Vue aérienne d’un réseau de voies en terre autour de parcelles végétalisées"
-                fill
-                sizes="(max-width: 800px) 100vw, 42vw"
-              />
-              <figcaption>
-                <span>Lecture du site</span>
-                <small>Relier les voies et les espaces</small>
-              </figcaption>
-            </figure>
-            <figure className="terrain-gallery__item terrain-gallery__item--wide">
-              <Image
-                src="/ohana-terrain-reel-aerien-02.jpg"
-                alt="Panorama aérien de voies traversant une zone tropicale"
-                fill
-                sizes="100vw"
-              />
-              <figcaption>
-                <span>Le paysage dans son ensemble</span>
-                <small>Prendre de la hauteur avant de décider</small>
-              </figcaption>
-            </figure>
-          </div>
+          <div className="eyebrow">Votre parcours</div>
+          <h2 id="journey-title">Du premier échange à votre acquisition.</h2>
+          <ol>
+            {steps.map(({ title, text, href, action, icon: Icon }, index) => (
+              <li key={title} data-reveal>
+                <div className="journey-marker" aria-hidden="true">0{index + 1}<Icon size={23} /></div>
+                <div><h3>{title}</h3><p>{text}</p></div>
+                <a href={href} className="cin-link">{action}<ArrowRight size={16} aria-hidden="true" /></a>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 
-      <section className="ohana-vision" aria-labelledby="ohana-vision-title" data-reveal>
-        <div className="container vision-intro">
+      <TerrainFilm />
+
+      <section className="cin-block cin-budget" id="budget" aria-labelledby="budget-title">
+        <div className="container cin-split">
+          <div data-reveal>
+            <div className="eyebrow">Avant de décider</div>
+            <h2 id="budget-title">Votre confiance se construit avant votre maison.</h2>
+            <p>Avec un conseiller, vérifiez les informations de la fiche, demandez les documents consultables et organisez une visite sur place.</p>
+            <h3>Quel montant prévoir ?</h3>
+            <p>Les frais et les conditions de paiement sont à préciser pour chaque parcelle. Demandez un récapitulatif écrit avant tout engagement.</p>
+            <a className="cin-link" href={whatsappMessage("Bonjour OHANA HOME SCI, quelles sont les modalités d’acquisition et les pièces que je peux consulter pour mon projet ?")}>Découvrir les modalités d’acquisition <ArrowRight size={16} /></a>
+          </div>
           <div>
-            <div className="eyebrow">La vision OHANA</div>
-            <h2 id="ohana-vision-title">
-              Une nouvelle manière d’aborder le terrain au Cameroun.
-            </h2>
-          </div>
-          <p>
-            Un terrain ne se résume pas à un prix. Il faut comprendre son accès,
-            situer les informations disponibles et pouvoir poser les bonnes questions.
-          </p>
-        </div>
-
-        <figure className="vision-stage">
-          <Image
-            className="vision-stage__image"
-            src="/ohana-terrain-parcelles-02.webp"
-            alt="Vue aérienne de parcelles structurées par plusieurs voies en terre"
-            fill
-            sizes="100vw"
-          />
-          <div className="vision-stage__shade" aria-hidden="true" />
-          <figcaption className="container vision-stage__content">
-            <p className="vision-stage__statement">
-              Voir plus loin que la parcelle&nbsp;: comprendre le lieu, l’accès et le
-              projet qu’il peut accueillir.
-            </p>
-            <div className="vision-principles" aria-label="Les repères OHANA">
-              <span>
-                <strong>Prix lisible</strong>
-                <small>Une unité claire en FCFA/m²</small>
-              </span>
-              <span>
-                <strong>Accès expliqué</strong>
-                <small>La distance communiquée sans l’embellir</small>
-              </span>
-              <span>
-                <strong>Information structurée</strong>
-                <small>Les éléments confirmés distingués des données à vérifier</small>
-              </span>
-            </div>
-          </figcaption>
-        </figure>
-      </section>
-
-      <section
-        className="section visit-experience"
-        aria-labelledby="visit-experience-title"
-        data-reveal
-      >
-        <div className="container visit-experience__grid">
-          <figure className="editorial-photo editorial-photo--visit">
-            <Image
-              src="/ohana-terrain-reel-aerien-01.jpg"
-              alt="Vue aérienne de chemins reliant plusieurs espaces végétalisés"
-              fill
-              sizes="(max-width: 800px) 100vw, 58vw"
-            />
-          </figure>
-
-          <div className="visit-experience__copy">
-            <span className="story-index" aria-hidden="true">
-              01
-            </span>
-            <div className="eyebrow">Sur le terrain</div>
-            <h2 id="visit-experience-title">Voir. Questionner. Comprendre.</h2>
-            <p>
-              Une visite utile aide à relier le prix, l’accès communiqué,
-              l’environnement et les informations effectivement disponibles.
-            </p>
-            <div className="question-card">
-              <span>Les bons repères avant de décider</span>
-              <ul>
-                <li>Quel accès est communiqué pour ce terrain&nbsp;?</li>
-                <li>Quelles données sont confirmées aujourd’hui&nbsp;?</li>
-                <li>Quels éléments doivent encore être vérifiés&nbsp;?</li>
-              </ul>
-            </div>
-            <Link className="text-link" href="/contact?demande=visite">
-              Préparer une visite
-              <ArrowRight size={18} aria-hidden="true" />
-            </Link>
+            <h3>Quel terrain pour votre budget&nbsp;?</h3>
+            <TerrainBudgetSimulator expanded lands={lands.map(({ name, slug, pricePerSqm }) => ({ name, slug, pricePerSqm }))} />
           </div>
         </div>
       </section>
 
-      <section
-        className="section diaspora-section"
-        aria-labelledby="diaspora-title"
-        data-reveal
-      >
-        <div className="container diaspora-grid">
-          <div className="diaspora-copy">
+      <section className="cin-away cin-block" aria-labelledby="diaspora-title">
+        <div className="container cin-split">
+          <div className="cin-landscape">
+            <Image src="/ohana-terrain-reel-aerien-03.jpg" alt="Voies en terre au milieu de la végétation, vue aérienne illustrative" fill sizes="(max-width: 800px) 100vw, 48vw" />
+          </div>
+          <div data-reveal>
             <div className="eyebrow">Depuis l’étranger</div>
-            <h2 id="diaspora-title">Vous êtes loin. Votre décision peut rester éclairée.</h2>
-            <p>
-              Recevez les informations disponibles, préparez vos questions et
-              organisez un échange selon votre fuseau horaire.
-            </p>
-            <ul className="check-list">
-              <li>
-                <FileCheck2 aria-hidden="true" />
-                Informations disponibles présentées de façon structurée
-              </li>
-              <li>
-                <Globe2 aria-hidden="true" />
-                Échange préparé selon votre pays et votre fuseau
-              </li>
-              <li>
-                <CalendarCheck aria-hidden="true" />
-                Visite proposée puis confirmée par l’agence
-              </li>
-            </ul>
-            <Link className="btn" href="/diaspora">
-              Découvrir l’accompagnement diaspora
-              <ArrowRight size={18} aria-hidden="true" />
-            </Link>
-          </div>
-          <figure className="diaspora-visual diaspora-visual--real">
-            <Image
-              src="/ohana-terrain-reel-aerien-03.jpg"
-              alt="Vaste territoire verdoyant traversé par plusieurs voies d’accès"
-              fill
-              sizes="(max-width: 800px) 100vw, 52vw"
-            />
-            <div className="diaspora-visual__note">
-              <Globe2 size={24} aria-hidden="true" />
-              <span>
-                <b>Un même niveau d’information</b>
-                <small>Au Cameroun comme à l’étranger</small>
-              </span>
-            </div>
-          </figure>
-        </div>
-      </section>
-
-      <section className="section process-section" aria-labelledby="process-title" data-reveal>
-        <div className="container">
-          <div className="intro process-intro">
-            <div>
-              <div className="eyebrow">Votre parcours</div>
-              <h2 id="process-title">De la recherche à la visite.</h2>
-            </div>
-            <p>Trois étapes simples pour avancer sans confondre vitesse et précipitation.</p>
-          </div>
-          <div className="steps">
-            <article className="step-card">
-              <div className="step-num">01</div>
-              <h3>Comparez</h3>
-              <p>Filtrez les terrains par région, zone et prix au m².</p>
-            </article>
-            <article className="step-card">
-              <div className="step-num">02</div>
-              <h3>Vérifiez</h3>
-              <p>Demandez les informations confirmées et disponibles sur le terrain.</p>
-            </article>
-            <article className="step-card">
-              <div className="step-num">03</div>
-              <h3>Visitez</h3>
-              <p>Proposez un créneau ; l’agence vous le confirme ensuite.</p>
-            </article>
+            <h2 id="diaspora-title">La distance ne devrait pas freiner vos projets.</h2>
+            <p>Indiquez votre fuseau horaire et la localité qui vous intéresse. Échangez avec notre équipe au Cameroun sur les photos, vidéos et pièces disponibles, puis préparez votre visite.</p>
+            <a className="cin-number" href="tel:+15146773168">+1 (514) 677-3168</a>
+            <Link className="cin-button" href="/diaspora">Préparer mon projet à distance <ArrowRight size={16} /></Link>
           </div>
         </div>
       </section>
 
-      <section
-        className="section achievements-teaser"
-        aria-labelledby="achievements-title"
-        data-reveal
-      >
-        <div className="container achievements-teaser__grid">
-          <div className="achievements-teaser__copy">
-            <div className="eyebrow">Réalisations</div>
-            <h2 id="achievements-title">Une galerie pensée pour la preuve.</h2>
-            <p>
-              Chaque réalisation publiée réunira son contexte, ses médias et les
-              informations autorisées par l’agence.
-            </p>
-            <Link className="btn" href="/realisations">
-              Découvrir l’espace Réalisations
-              <ArrowRight aria-hidden="true" />
-            </Link>
-          </div>
-          <div className="achievements-teaser__mosaic" aria-hidden="true">
-            <div>
-              <Image src="/ohana-terrain-parcelles-03.webp" alt="" fill sizes="35vw" />
-            </div>
-            <div>
-              <Image src="/ohana-terrain-reel-acces.jpg" alt="" fill sizes="22vw" />
-            </div>
-            <div>
-              <Image src="/ohana-terrain-reel-aerien-02.jpg" alt="" fill sizes="22vw" />
-            </div>
-          </div>
+      {pk27?.photos.length && pk27.droneImages.length ? <section className="cin-block cin-evidence container" aria-labelledby="evidence-title">
+        <div>
+          <div className="eyebrow">Sur le terrain</div>
+          <h2 id="evidence-title">Du chemin d’accès à la vue aérienne.</h2>
+          <p>À Village Tondè, dans le Nkam, découvrez les photographies du site PK27 et comparez les vues au sol et en altitude.</p>
+          <Link className="cin-link" href="/terrains/pk27-village-tonde-nkam">Voir les photos de PK27 <ArrowRight size={16} /></Link>
+          <nav aria-label="En savoir plus sur OHANA HOME">
+            <Link href="/realisations">Nos réalisations</Link>
+            <Link href="/agence/le-promoteur">Le promoteur</Link>
+          </nav>
+        </div>
+        <div className="cin-diptych" data-reveal>
+            <figure><Image src={pk27.photos[0]} alt="Voie d’accès au terrain PK27 à Village Tondè, Nkam" fill sizes="(max-width: 800px) 42vw, 23vw" /></figure>
+            <figure><Image src={pk27.droneImages[0]} alt="Vue aérienne du terrain PK27 à Village Tondè, Nkam" fill sizes="(max-width: 800px) 53vw, 31vw" /></figure>
+        </div>
+      </section> : <div className="container"><Link href="/realisations" className="cin-link">Découvrir nos réalisations</Link></div>}
+
+      <section className="cin-block container cin-faq" aria-labelledby="faq-title">
+        <div>
+          <div className="eyebrow">Questions fréquentes</div>
+          <h2 id="faq-title">Les réponses à vos questions.</h2>
+          <Link className="cin-link" href="/articles">Nos guides pratiques <ArrowRight size={16} /></Link>
+        </div>
+        <div>
+          {questions.map(([question, answer]) => (
+            <details key={question} name="questions-ohana">
+              <summary>{question}</summary>
+              <p>{answer}</p>
+            </details>
+          ))}
         </div>
       </section>
 
-      <section
-        className="section promoter-teaser"
-        aria-labelledby="promoter-teaser-title"
-        data-reveal
-      >
-        <div className="container promoter-teaser__grid">
-          <figure className="promoter-teaser__portrait">
-            <Image
-              src="/ohana-promoteur-studio.jpg"
-              alt="Portrait du promoteur d’OHANA HOME SCI"
-              fill
-              sizes="(max-width: 800px) 100vw, 42vw"
-            />
-          </figure>
+      <section className="cin-block cin-visit" id="visite" aria-labelledby="visit-title">
+        <Image src="/ohana-terrain-reel-aerien-02.jpg" alt="" fill sizes="100vw" />
+        <div className="container cin-split">
           <div>
-            <div className="eyebrow">Le promoteur</div>
-            <h2 id="promoter-teaser-title">La vision derrière OHANA HOME SCI.</h2>
-            <p>
-              Une page éditoriale dédiée à la personne qui porte le projet et à la
-              manière dont l’agence souhaite accompagner les acheteurs.
-            </p>
-            <Link className="text-link" href="/agence/le-promoteur">
-              Découvrir la page du promoteur
-              <ArrowRight aria-hidden="true" />
-            </Link>
+            <div className="eyebrow">Sur rendez-vous</div>
+            <h2 id="visit-title">Votre projet mérite une première visite.</h2>
+            <p>Indiquez le terrain et le créneau qui vous conviennent. Notre équipe vous contactera pour confirmer les détails de la visite.</p>
+            <Link href="/contact?demande=visite" className="cin-link"><MessageCircle size={18} />Contacter l’agence</Link>
           </div>
+          <EnquiryForm choices={lands.map(({ slug, name }) => ({ slug, name }))} />
         </div>
       </section>
-
-      <section className="section final-cta" aria-labelledby="final-cta-title" data-reveal>
-        <div className="container final-cta__inner">
-          <div>
-            <div className="eyebrow">Parlons de votre projet</div>
-            <h2 id="final-cta-title">Quel terrain correspond à votre projet&nbsp;?</h2>
-            <p>Explorez les références ou échangez directement avec un conseiller.</p>
-          </div>
-          <div className="actions final-cta__actions">
-            <Link className="btn" href="/terrains">
-              <Map aria-hidden="true" />
-              Découvrir les terrains
-            </Link>
-            <a className="btn outline" href={whatsapp()}>
-              <MessageCircle aria-hidden="true" />
-              Échanger avec l’agence
-            </a>
-          </div>
-        </div>
-      </section>
-    </>
+    </div>
   );
 }
